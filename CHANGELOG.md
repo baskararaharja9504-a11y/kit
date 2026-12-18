@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1
+
+Perbaikan dari pemakaian `kit make` pada tugas nyata pertama (jawaban Matematika Diskrit dengan gambar pohon ASCII):
+
+- `make`: blok kode pendek (<= 30 baris, misalnya diagram pohon) tidak lagi terpecah antar halaman; setiap baris diberi `keepNext` kecuali baris terakhir. Blok lebih panjang tetap mengalir antar halaman. Tes regresi ditambahkan.
+- Dipakai juga: profil kustom `--profile FILE` tanpa sampul dan daftar isi (`[sections] cover = false, toc = false`), dan `kit check` pada hasilnya; keduanya bekerja tanpa perubahan.
+
 ## 0.3.0 (F2)
 
 - `kit make <file.md>`: Markdown ke `.docx` deterministik. Front matter TOML (`+++`), tabel GFM dengan judul `: Judul {#tab:id}`, gambar `{#fig:id width=..}` (PNG/JPEG), rujukan silang `@tab:/@fig:/@sec:` (field Word), sitasi `[@kunci, hal. 4]` dengan `sumber.toml` bergaya APA Indonesia, daftar isi, sampul, penomoran halaman romawi/arab, daftar bernomor dan butir, kutipan, kode, tautan http/https/mailto, `<!-- pagebreak -->`. Profil format TOML (`profiles/umum.toml`, `--profile NAME|FILE`), tanpa kunci ke kampus atau dosen tertentu. Tidak menimpa tanpa `--force`.

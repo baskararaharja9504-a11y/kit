@@ -662,3 +662,28 @@ fn generated_parts_are_balanced_ordered_and_linked() {
     let c = w.kit(&["check", "lap.md"]);
     assert_eq!(c.code(), 0, "{}", c.out());
 }
+
+#[test]
+fn short_code_blocks_stay_together_and_long_ones_flow() {
+    let w = Work::new("mc-code");
+    let long: String = (0..50).map(|i| format!("linea {i}\n")).collect();
+    let md = format!("# Bab\n\n```\nA\n /\nB\n```\n\n```\n{long}```\n");
+    project(&w, &md);
+    w.kit(&["make", "lap.md"]).ok();
+    let doc = read_part(&w.path("lap.docx"), "word/document.xml").unwrap();
+    let flags: Vec<bool> = doc
+        .split("<w:p>")
+        .filter(|p| p.contains("w:pStyle w:val=\"Code\""))
+        .map(|p| p.contains("<w:keepNext/>"))
+        .collect();
+    assert_eq!(flags.len(), 3 + 50, "{flags:?}");
+    assert_eq!(
+        &flags[..3],
+        &[true, true, false],
+        "short block: keep together"
+    );
+    assert!(
+        flags[3..].iter().all(|k| !k),
+        "long block must not chain keepNext"
+    );
+}
