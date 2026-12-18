@@ -1,5 +1,7 @@
+mod check;
 mod doctor;
 mod guide;
+mod make;
 mod peek;
 
 use clap::error::ErrorKind;
@@ -9,6 +11,10 @@ use kit_core::error::KitError;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicU8, Ordering};
+
+/// Exit code untuk hasil sukses yang tetap bermakna gagal (mis. `check` menemukan sesuatu).
+static EXIT_CODE: AtomicU8 = AtomicU8::new(0);
 
 #[derive(Parser)]
 #[command(
@@ -39,6 +45,10 @@ enum Cmd {
     },
     /// Automatic summary of a pdf, docx, xlsx, csv, pptx, ipynb, zip or folder
     Peek(peek::Args),
+    /// Build a docx from Markdown + a format profile
+    Make(make::Args),
+    /// Check a docx or Markdown source for structure and consistency problems
+    Check(check::Args),
 }
 
 fn main() -> ExitCode {
@@ -69,7 +79,7 @@ fn main() -> ExitCode {
     match result {
         Ok(text) => {
             println!("{text}");
-            ExitCode::SUCCESS
+            ExitCode::from(EXIT_CODE.load(Ordering::Relaxed))
         }
         Err(e) => {
             eprintln!("error: {e}");
@@ -101,6 +111,35 @@ fn run(cli: &Cli) -> Result<String, KitError> {
                 out.line(l);
             }
             "peek"
+        }
+        Some(Cmd::Make(args)) => {
+            let report = make::run(args)?;
+            if cli.json {
+                let s = serde_json::to_string(&report.json)
+                    .map_err(|e| KitError::internal(e.to_string()))?;
+                return kit_core::budget::render_json("make", &s, cli.full, Path::new("."))
+                    .map_err(|e| KitError::internal(format!("cannot write .kit-out: {e}")));
+            }
+            for l in report.lines {
+                out.line(l);
+            }
+            "make"
+        }
+        Some(Cmd::Check(args)) => {
+            let report = check::run(args)?;
+            if !report.findings.is_empty() {
+                EXIT_CODE.store(2, Ordering::Relaxed);
+            }
+            if cli.json {
+                let s = serde_json::to_string(&report.json())
+                    .map_err(|e| KitError::internal(e.to_string()))?;
+                return kit_core::budget::render_json("check", &s, cli.full, Path::new("."))
+                    .map_err(|e| KitError::internal(format!("cannot write .kit-out: {e}")));
+            }
+            for l in report.lines() {
+                out.line(l);
+            }
+            "check"
         }
         None => {
             guide::run(&mut out, None)?;

@@ -1,0 +1,22 @@
+[package]
+name = "kit-check"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "kit-check: structure and consistency checks for docx and Markdown sources"
+
+[dependencies]
+kit-core = { path = "../kit-core" }
+kit-peek = { path = "../kit-peek" }
+kit-make = { path = "../kit-make" }
+serde.workspace = true
+serde_json.workspace = true
+regex.workspace = true
+toml.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+zip.workspace = true

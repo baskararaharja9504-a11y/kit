@@ -19,9 +19,11 @@ pub fn run(out: &mut Out, topic: Option<&str>) -> Result<(), KitError> {
             out.line("No argument: overview. With a command name: details for that command.");
         }
         Some("peek") => peek_guide(out),
+        Some("make") => make_guide(out),
+        Some("check") => check_guide(out),
         Some(other) => {
             return Err(KitError::usage(format!(
-                "unknown topic '{other}' (try: doctor, guide, peek)"
+                "unknown topic '{other}' (try: doctor, guide, peek, make, check)"
             )));
         }
     }
@@ -39,8 +41,12 @@ fn main_guide(out: &mut Out) {
     out.line("  guide [cmd]       this guide; `kit guide <cmd>` for one command");
     out.line("  peek <path>       summary of pdf docx xlsx csv pptx ipynb zip or a folder");
     out.line("                    (--find Q, --page N, --section ID; see `kit guide peek`)");
+    out.line("  make <file.md>    Markdown -> .docx report (profile, TOC, captions, citations)");
+    out.line("                    (see `kit guide make`)");
+    out.line("  check <file>      docx or .md: refs, numbering, citations, placeholders, format");
+    out.line("                    (exit 2 if findings; see `kit guide check`)");
     out.line("");
-    out.line("Planned, built only when a real task needs them: make, check, calc");
+    out.line("Planned, built only when a real task needs them: calc");
     out.line("");
     out.line("Global flags: --full  --json");
     out.line("Exit codes: 0 ok, 1 usage, 2 invalid input, 3 internal");
@@ -73,4 +79,57 @@ fn peek_guide(out: &mut Out) {
     out.line(
         "Exit 2: invalid or unsupported input, encrypted pdf. Unsafe zip paths: ignored + warn.",
     );
+}
+
+fn make_guide(out: &mut Out) {
+    out.line("kit make <file.md> [-o OUT.docx] [--profile NAME|FILE] [--sumber FILE] [--force]");
+    out.line("Markdown -> .docx. Same input, same bytes. Never overwrites without --force.");
+    out.line("Front matter: TOML between +++ lines: title author course date profile sumber");
+    out.line("  [cover] = free fields shown on the cover page.");
+    out.line("Syntax beyond CommonMark/GFM:");
+    out.line("  table caption   line `: Title {#tab:id}` right under a table");
+    out.line(
+        "  figure          ![Title](img.png){#fig:id width=80%}  (PNG/JPEG, inside the folder)",
+    );
+    out.line("  heading attrs   # Title {#sec:id .unnumbered}");
+    out.line("  cross-refs      @tab:id @fig:id @sec:id   (become Word REF fields)");
+    out.line("  citations       [@key]  [@key, hal. 4]  [@a; @b]   keys from sumber.toml");
+    out.line("  directives      <!-- pagebreak -->   <!-- pustaka --> (where the references go)");
+    out.line(
+        "sumber.toml: [key] tipe=buku|jurnal|web|laporan penulis=[..] tahun judul penerbit ..",
+    );
+    out.line("  APA (Indonesian): 'dan', 'dkk.', 't.t.'; 'Daftar Pustaka' added if cites exist.");
+    out.line(
+        "Profile (TOML, schema=1): page, font, para, headings, captions, table, sections, cover.",
+    );
+    out.line("  Default `umum`: A4, margins 4/3/3/3 cm, 12 pt, spacing 1.5. --profile FILE is");
+    out.line("  relative to the cwd; `profile` in front matter is relative to the .md folder.");
+    out.line(
+        "Errors (exit 2, one line, nothing written): unresolved @ref, duplicate id, missing cite",
+    );
+    out.line("  key, bad image. Soft problems are `warn:` lines; `kit check` lists all of them.");
+    out.line(
+        "Limits: images <= 20 MB each, 100 MB total; no remote images; links http/https/mailto.",
+    );
+    out.line("TOC has no page numbers until Word updates fields (it asks once when opening).");
+}
+
+fn check_guide(out: &mut Out) {
+    out.line("kit check <file.docx|file.md> [--profile NAME|FILE] [--sumber FILE] [--facts FILE]");
+    out.line("Read-only. Exit 0 = clean, exit 2 = findings (or invalid input). --json for tools.");
+    out.line("First line: `check NAME N finding(s) R1:2 R4:1`, then `RULE  location  message`.");
+    out.line("Rules:");
+    out.line("  R1  reference without target (REF field, 'Tabel 3' with no such caption, @id)");
+    out.line("  R2  caption numbers with gaps or duplicates; duplicate ids (md)");
+    out.line("  R3  citations vs reference list, both ways (md: sumber.toml; docx: APA text)");
+    out.line("  R4  placeholders: TODO XXX FIXME lorem ipsum {{ }}");
+    out.line("  R5  docx only, only with --profile: font, size, spacing, margins, page size");
+    out.line("  R6  heading level jumps (1 -> 3)");
+    out.line("  R7  figure/table without caption, caption without figure/table");
+    out.line("  R8  empty table cells (merged cells and cover tables are skipped)");
+    out.line("  R9  facts file: same number written two ways near a phrase");
+    out.line("Locations: md `NAME.md:LINE`; docx `para N (sec X)` like `kit peek --find`.");
+    out.line("facts.toml: schema=1, then [[fakta]] nama=.. nilai=\"Rp6.217.500\" dekat=\"regex\"");
+    out.line("  Numbers of the same shape within 80 chars after `dekat` must equal `nilai`.");
+    out.line("Everything before the first heading of a docx counts as cover and is not checked.");
 }

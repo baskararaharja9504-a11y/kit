@@ -93,35 +93,56 @@ Keputusan dependensi (diukur, bukan ditebak):
 
 ## 5. `make`: dialek Markdown
 
-Front-matter TOML: `title`, `author`, `course`, `date`, `profile`, `cover` (daftar bidang bebas).
+CommonMark + tabel GFM + beberapa tambahan. Front matter berupa TOML di antara dua baris `+++` (kunci: `title`, `author`, `course`, `date`, `profile`, `sumber`, dan tabel `[cover]` berisi bidang bebas; kunci lain ditolak).
 
 - Judul tabel: baris `: Judul {#tab:id}` tepat di bawah tabel GFM.
-- Gambar: `![Judul](path){#fig:id width=80%}`.
-- Rujukan silang: `@tab:id`, `@fig:id`, `@sec:id` -> "Tabel 3", "Gambar 2", "Bagian 4.1" (label dan gaya penomoran dari profil).
-- Sitasi: `[@kunci]`, `[@kunci, hal. 4]`; daftar pustaka dari `sumber.toml`, gaya APA dengan konvensi Indonesia ("t.t.", "dkk.", "dan").
-- Arahan bagian: `{{section numbering=roman|arabic|none}}`, `{{pagebreak}}`, `{{toc}}`.
-- Daftar isi berupa field Word (nomor halaman dihitung Word saat dibuka); LibreOffice dipakai hanya bila perlu mengisinya untuk cek visual.
+- Gambar: `![Judul](path){#fig:id width=80%}`. Judul = teks alt (alt kosong = tanpa judul). Hanya PNG/JPEG, harus di dalam folder sumber, maksimal 20 MB per gambar dan 100 MB total; URL jarak jauh ditolak.
+- Rujukan silang: `@tab:id`, `@fig:id`, `@sec:id` -> "Tabel 3", "Gambar 2", "Bagian 4.1" (label dari profil). Menjadi field `REF` ke bookmark `_Ref1000NN`, jadi tetap hidup bila dokumen diedit di Word.
+- Atribut heading: `# Judul {#sec:id .unnumbered}`.
+- Sitasi: `[@kunci]`, `[@kunci, hal. 4]`, `[@a; @b]`. Daftar pustaka dari `sumber.toml` (tipe `buku|jurnal|web|laporan`; bidang `penulis[]`, `tahun`, `judul`, `penerbit`, `jurnal`, `volume`, `nomor`, `halaman`, `doi`, `url`, `situs`, `edisi`), gaya APA dengan konvensi Indonesia ("t.t.", "dkk." untuk >= 3 penulis, "dan" bukan "&", sufiks a/b untuk penulis dan tahun yang sama). Bila ada sitasi dan tidak ada penanda, "Daftar Pustaka" (heading tanpa nomor) ditambahkan di akhir.
+- Arahan: `<!-- pagebreak -->` dan `<!-- pustaka -->` (letak daftar pustaka). Bagian dokumen tidak diatur lewat arahan: sampul (tanpa nomor halaman), bagian awal (daftar isi + blok sebelum heading bernomor pertama, angka romawi), isi (angka arab, mulai dari 1) mengikuti `[sections]` pada profil.
+- Daftar isi berupa field Word dengan baris judul sudah terisi tetapi tanpa nomor halaman; `w:updateFields` membuat Word menawarkan pembaruan sekali saat dibuka. Nomor halaman tidak dihitung `kit` (tidak ada mesin tata letak).
+- Keluaran deterministik: urutan bagian zip, cap waktu tetap, dan penomoran bookmark tetap, sehingga masukan sama menghasilkan byte sama. Ditulis lewat `.docx.kit-tmp` lalu di-rename; tidak menimpa tanpa `--force`.
+- Galat yang menghentikan (exit 2, satu baris, tidak ada berkas ditulis): R1 rujukan tanpa target, R2 id ganda, R3 kunci sitasi tidak ada, M1 masalah gambar/logo, M2 sintaks (atribut gambar rusak, sitasi rusak, gambar tidak sendirian dalam paragraf). Sisanya (misalnya judul tabel tanpa tabel, heading lebih dari level 4) berupa peringatan `warn:`; `kit check` melaporkan semuanya.
 
 ## 6. Profil format (TOML, `schema = 1`)
 
-Nilai bawaan umum dan semuanya bisa diganti; tidak ada yang dikunci ke satu kampus atau dosen.
+Nilai bawaan umum dan semuanya bisa diganti; tidak ada yang dikunci ke satu kampus atau dosen. Profil bawaan `umum` ada di `profiles/umum.toml` (disematkan ke biner; tes memastikan isinya sama dengan nilai bawaan kode). Kunci tidak dikenal ditolak. `--profile` relatif terhadap cwd; `profile` di front matter relatif terhadap folder sumber.
 
 ```toml
 schema = 1
 [page]      size = "A4"; margin_cm = { left = 4, top = 3, right = 3, bottom = 3 }
-[font]      body = "Times New Roman"; size = 12; mono = "Courier New"
-[para]      spacing = 1.5; align = "justify"; first_line_cm = 1.25
-[headings]  levels = 3; numbering = "decimal"
+[font]      body = "Times New Roman"; size = 12; mono = "Courier New"; mono_size = 10
+[para]      spacing = 1.5; align = "justify"; first_line_cm = 1.25; space_after_pt = 0
+[headings]  levels = 3; numbering = "decimal"; h1_caps = false
 [captions]  style = "sequential"   # atau "per-chapter"
-            label_table = "Tabel"; label_figure = "Gambar"; table_caption = "above"
-[table]     header_fill = "D9D9D9"; font_size = 10; borders = "all"
-[sections]  cover = true; front = "roman"; body = "arabic"; toc = true
-[cover]     layout = "centered"   # atau "aligned-colon"
+            label_table = "Tabel"; label_figure = "Gambar"; label_section = "Bagian"
+            table_caption = "above"; sep = "."
+[table]     header_fill = "D9D9D9"; font_size = 10; borders = "all"   # all|horizontal|none
+[sections]  cover = true; front = "roman"; body = "arabic"; toc = true; toc_title = "Daftar Isi"
+[cover]     layout = "centered"   # atau "aligned-colon"; byline; logo; logo_width_cm
 ```
 
-## 7. `check`: aturan awal
+## 7. `check`: aturan
 
-R1 rujukan silang tanpa target. R2 nomor tabel/gambar loncat atau ganda. R3 sitasi tanpa entri pustaka, dan sebaliknya. R4 sisa placeholder (TODO, XXX, lorem, `{{`). R5 font/margin/spasi menyimpang dari profil. R6 heading loncat level. R7 gambar tanpa judul, atau judul tanpa gambar. R8 sel tabel kosong. R9 angka yang sama tertulis berbeda (opsional, lewat berkas `facts`).
+R1 rujukan silang tanpa target (docx: field `REF` tanpa bookmark, dan sebutan "Tabel N"/"Gambar N" tanpa keterangan bernomor itu). R2 nomor tabel/gambar loncat atau ganda (md: juga id ganda). R3 sitasi tanpa entri pustaka, dan sebaliknya (md: `sumber.toml`; docx: teks gaya APA). R4 sisa placeholder (TODO, XXX, FIXME, lorem, ipsum, `{{`). R5 font/ukuran/spasi/margin/ukuran halaman menyimpang dari profil. R6 heading loncat level. R7 gambar atau tabel tanpa judul, atau judul tanpa objek. R8 sel tabel kosong. R9 angka yang sama tertulis berbeda (opsional, lewat berkas `facts`).
+
+Perilaku:
+
+- Menerima `.docx` dan sumber `.md`; hanya membaca. Keluaran: baris ringkasan `check  NAME  N finding(s)  R1:2 R4:1` (atau `check  NAME  ok  (docx|md)`), lalu satu baris per temuan `RULE  lokasi  pesan`. Lokasi md `NAME.md:BARIS`; lokasi docx `para N (sec X)` seperti `peek --find`.
+- Exit 0 bila bersih, exit 2 bila ada temuan atau masukan tidak valid (supaya skrip dan CI bisa menggagalkan langkah).
+- R5 hanya berjalan bila `--profile` diberikan (tanpa profil, tidak ada standar yang bisa dibandingkan). Margin dibandingkan dengan toleransi 0,16 cm karena `peek` membulatkan ke 0,1 cm. Format dibaca dari paragraf dominan menurut jumlah karakter, dengan gaya bawaan paragraf (Normal) sebagai sumber bila paragraf tidak punya `pStyle`.
+- Pada docx, semua yang ada sebelum heading pertama dianggap sampul: tidak diperiksa untuk R7/R8.
+- R3 pada docx dilewati bila tidak ada entri daftar pustaka yang terbaca sebagai APA; pada md, entri `sumber.toml` yang tidak pernah dikutip dilaporkan.
+- R9: `facts.toml` berisi `schema = 1` dan `[[fakta]]` (`nama`, `nilai`, `dekat` = regex). Angka sejenis (Rp, persen, atau polos) dalam 80 karakter setelah `dekat` harus sama dengan `nilai`.
+- Anggaran keluaran sama dengan perintah lain (<= 40 baris / 2 KB, sisanya ke `.kit-out/`); `--json` mengembalikan `{kind,name,ok,findings[]}`.
+
+### Catatan implementasi F2
+
+- docx ditulis tangan sebagai OOXML (tanpa crate docx): urutan elemen anak mengikuti skema, dan tes uji-ujung memeriksa keseimbangan tag, urutan `pPr/rPr/sectPr/tblPr/tcPr/style`, target relasi, bookmark unik, serta setiap `REF` punya target. Dokumen contoh dibuka dan dirender di LibreOffice.
+- Dependensi baru: `toml` (profil, front matter, `sumber.toml`, `facts`) dan `pulldown-cmark` (tanpa fitur bawaan).
+- `kit-make` menyediakan `analyze` (parse + resolve tanpa menulis) yang dipakai ulang `kit-check` untuk sumber `.md`, sehingga `make` dan `check` tidak pernah berbeda pendapat.
+- `kit-peek` mendapat `docx::format_facts` untuk R5, dan perbaikan: paragraf tanpa `pStyle` memakai gaya paragraf bawaan dokumen, bukan `docDefaults` (sebelumnya spasi 1,5 terbaca 1,0 pada dokumen buatan `make`).
 
 ## 8. `calc`
 
@@ -153,7 +174,7 @@ Skill `kit-bootstrap` (bila disimpan) dan penunjuk repo di memori: (1) unduh ril
 |---|---|---|
 | F0 | kerangka, CI, `doctor`, `guide` | tag v0.1.0 terbangun di CI; bootstrap jalan di sesi baru; `doctor` <= 20 baris |
 | F1 | `peek` | tiap tipe di tabel bagian 4 lolos tes fixture; ringkasan <= budget |
-| F2 | `make` (docx) + `check` | dokumen contoh dibangun dari Markdown, lolos `check`, terbuka benar di Word/LibreOffice |
+| F2 | `make` (docx) + `check` | dokumen contoh dibangun dari Markdown, lolos `check`, terbuka benar di Word/LibreOffice (v0.3.0; menunggu satu tugas nyata) |
 | F3 | `calc` awal, xlsx, ipynb | fungsi awal teruji; xlsx/ipynb valid |
 | F4 | pptx dan lainnya | hanya bila dibutuhkan |
 
