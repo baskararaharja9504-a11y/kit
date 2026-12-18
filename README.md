@@ -34,6 +34,31 @@ cargo build --release -p kit-cli      # hasil: target/release/kit
 cargo test
 ```
 
+## Merilis versi baru
+
+Rilis dibuat oleh workflow `release` (`.github/workflows/release.yml`), bukan dari mesin lokal. Workflow membangun binary Linux (musl) dan Windows, membuat `SHA256SUMS`, lalu menerbitkan GitHub Release dengan `GITHUB_TOKEN` bawaan Actions. Tidak ada token atau kunci yang disimpan di repo.
+
+1. Naikkan versi di `Cargo.toml` (workspace), jalankan `cargo build` agar `Cargo.lock` ikut berubah, lalu tambahkan entri di `CHANGELOG.md`.
+2. Buat branch, commit, push, dan buka PR ke `main`. Tunggu CI hijau (fmt, clippy `-D warnings` dengan Rust stable terbaru, test).
+3. Squash-merge PR. Tag rilis menunjuk commit `main` saat workflow berjalan, jadi merge harus selesai lebih dulu.
+4. Picu workflow secara manual. Push tag juga memicunya, tetapi dari sesi Claude ditolak GitHub (403), jadi pakai `workflow_dispatch`:
+
+   ```sh
+   gh api -X POST repos/baskararaharja9504-a11y/kit/actions/workflows/release.yml/dispatches \
+     -f ref=main -f 'inputs[tag]=vX.Y.Z'
+   ```
+
+   Alternatif lewat browser: tab Actions, pilih `release`, Run workflow, isi `tag`.
+5. Pantau hasilnya (beberapa menit), lalu pasang rilis baru dengan `scripts/bootstrap.sh`:
+
+   ```sh
+   gh api 'repos/baskararaharja9504-a11y/kit/actions/workflows/release.yml/runs?per_page=1' \
+     --jq '.workflow_runs[0] | [.status, .conclusion] | @tsv'
+   gh release view vX.Y.Z --repo baskararaharja9504-a11y/kit
+   ```
+
+Catatan untuk sesi Claude: panggilan memakai REST (`gh api`), karena GraphQL diblokir proxy sehingga `gh pr create` dan `gh auth status` tidak andal. `GH_TOKEN` di environment hanya placeholder dan `gh auth status` melaporkannya invalid, tetapi panggilan REST tetap diterima atas nama akun pemilik repo. Merge dan rilis dilakukan setelah pemilik repo menyetujui di chat.
+
 ## Prinsip keamanan
 
 - Tanpa kode jaringan (CI memeriksa pohon dependensi).
