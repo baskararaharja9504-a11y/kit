@@ -52,6 +52,8 @@ struct Line {
 struct Styles {
     map: HashMap<String, Style>,
     def: Style,
+    /// Gaya paragraf bawaan (`w:default="1"`, biasanya Normal): dipakai paragraf tanpa `pStyle`.
+    default_par: Option<String>,
 }
 
 impl Styles {
@@ -89,16 +91,19 @@ impl Styles {
     }
 
     fn font(&self, id: Option<&str>) -> Option<String> {
+        let id = id.or(self.default_par.as_deref());
         id.and_then(|i| self.chain(i).find_map(|s| s.font.clone()))
             .or_else(|| self.def.font.clone())
     }
 
     fn size(&self, id: Option<&str>) -> Option<u32> {
+        let id = id.or(self.default_par.as_deref());
         id.and_then(|i| self.chain(i).find_map(|s| s.size))
             .or(self.def.size)
     }
 
     fn line(&self, id: Option<&str>) -> Option<Line> {
+        let id = id.or(self.default_par.as_deref());
         id.and_then(|i| self.chain(i).find_map(|s| s.line.clone()))
             .or_else(|| self.def.line.clone())
     }
@@ -162,6 +167,11 @@ fn parse_styles(bytes: &[u8]) -> Result<Styles, KitError> {
                 cur = t
                     .attr("styleId")
                     .map(|id| (id.to_string(), Style::default()));
+                if let Some((id, _)) = &cur {
+                    if t.attr("type") == Some("paragraph") && t.attr("default") == Some("1") {
+                        st.default_par = Some(id.clone());
+                    }
+                }
             }
             Ev::End(n) if n == "style" => {
                 if let Some((id, s)) = cur.take() {
@@ -742,6 +752,27 @@ pub fn section(path: &Path, id: &str) -> Result<Report, KitError> {
     Ok(r)
 }
 
+/// Format yang benar-benar dipakai dokumen (dominan menurut jumlah karakter), untuk `kit check`.
+pub struct FormatFacts {
+    pub font: Option<String>,
+    pub size_pt: Option<f64>,
+    /// Kelipatan spasi baris bila aturannya `auto`; `None` untuk `exact`/`atLeast`.
+    pub line: Option<f64>,
+    /// kiri, atas, kanan, bawah dalam cm
+    pub margins_cm: Option<[f64; 4]>,
+    pub page: Option<String>,
+}
+
+pub fn format_facts(path: &Path) -> Result<FormatFacts, KitError> {
+    let d = parse(path)?;
+    Ok(FormatFacts {
+        font: d.font,
+        size_pt: d.size_pt,
+        line: d.spacing.as_deref().and_then(|s| s.parse::<f64>().ok()),
+        margins_cm: d.margins,
+        page: d.page,
+    })
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -786,6 +817,16 @@ mod tests {
             rule: "exact".into(),
         };
         assert_eq!(spacing_key(&exact), "exact 14pt");
+    }
+
+    #[test]
+    fn paragraphs_without_pstyle_use_the_default_paragraph_style() {
+        let xml = br#"<w:styles xmlns:w="w"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:line="360" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman"/><w:sz w:val="24"/></w:rPr></w:style><w:style w:type="character" w:default="1" w:styleId="DefaultParagraphFont"><w:name w:val="x"/></w:style></w:styles>"#;
+        let st = parse_styles(xml).unwrap();
+        assert_eq!(st.default_par.as_deref(), Some("Normal"));
+        assert_eq!(spacing_key(&st.line(None).unwrap()), "1.5");
+        assert_eq!(st.size(None), Some(24));
+        assert_eq!(st.font(None).as_deref(), Some("Times New Roman"));
     }
 
     #[test]

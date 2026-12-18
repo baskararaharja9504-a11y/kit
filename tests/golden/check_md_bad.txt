@@ -1,0 +1,6 @@
+R1  lap.md:3  reference @tab:hilang has no target
+R4  lap.md:3  placeholder left: TODO
+R6  lap.md:5  heading level jumps from 1 to 3 at 'Loncat'
+R7  lap.md:7  table 1 has no caption (add `: Title {#tab:id}` below it)
+R8  lap.md:7  table 1 row 2 column 2 is empty
+R3  sumber.toml:handayani2021  entry 'handayani2021' is never cited

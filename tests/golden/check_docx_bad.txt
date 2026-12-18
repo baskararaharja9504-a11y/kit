@@ -1,0 +1,2 @@
+R4  para 4 (sec 1)  placeholder left: TODO
+R7  after para 4  table 1 has no caption (Tabel N)

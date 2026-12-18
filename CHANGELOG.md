@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 (F2)
+
+- `kit make <file.md>`: Markdown ke `.docx` deterministik. Front matter TOML (`+++`), tabel GFM dengan judul `: Judul {#tab:id}`, gambar `{#fig:id width=..}` (PNG/JPEG), rujukan silang `@tab:/@fig:/@sec:` (field Word), sitasi `[@kunci, hal. 4]` dengan `sumber.toml` bergaya APA Indonesia, daftar isi, sampul, penomoran halaman romawi/arab, daftar bernomor dan butir, kutipan, kode, tautan http/https/mailto, `<!-- pagebreak -->`. Profil format TOML (`profiles/umum.toml`, `--profile NAME|FILE`), tanpa kunci ke kampus atau dosen tertentu. Tidak menimpa tanpa `--force`.
+- `kit check <file.docx|file.md>`: aturan R1 sampai R9 (rujukan, penomoran, sitasi dua arah, placeholder, format terhadap profil, loncat heading, judul tabel/gambar, sel kosong, konsistensi angka lewat `--facts`). Exit 2 bila ada temuan; `--json` tersedia.
+- `kit guide make` dan `kit guide check`.
+- Crate baru `kit-make`, `kit-check`; dependensi baru `toml` dan `pulldown-cmark`.
+- Perbaikan `kit peek`: pada docx, paragraf tanpa `pStyle` kini memakai gaya paragraf bawaan (Normal) untuk font, ukuran, dan spasi, bukan `docDefaults`. Sebelumnya dokumen dengan spasi 1,5 pada Normal terbaca 1,0.
+- Tes: 15 tes uji-ujung baru (`crates/kit-cli/tests/make_check.rs`, termasuk bentuk OOXML, determinisme, penolakan timpa, galat pemblokir, anggaran keluaran), 32 tes unit `kit-make`, 15 tes unit `kit-check`, dua golden baru. Uji ketahanan manual: 13 masukan aneh (kosong, BOM, CRLF, NUL, front matter rusak, tabel 200 kolom, emoji, HTML mentah, tautan `javascript:`/`file:`) tidak menghasilkan crash; XML semua hasil lolos `xmllint`.
+
+Batasan yang diketahui:
+
+- Daftar isi tidak punya nomor halaman sampai Word memperbarui field (Word menawarkannya sekali saat dibuka); `kit` tidak punya mesin tata letak.
+- Gambar hanya PNG/JPEG dari folder sumber; tidak ada gambar jarak jauh, SVG, atau gambar mengambang.
+- `check` pada docx membaca teks, bukan tata letak: nomor halaman, tabel yang terpecah antar halaman, dan tampilan visual tidak diperiksa.
+- R3 pada docx mengandalkan gaya APA; dokumen dengan gaya sitasi lain dilewati.
+- Dokumen hasil `make` sudah dibuka di LibreOffice; pembukaan di Word sendiri belum diuji di sesi pengembangan.
+
 ## 0.2.1
 
 Perbaikan dari uji `kit peek` pada berkas tugas nyata (notebook Colab, PDF cetaknya, dua xlsx):

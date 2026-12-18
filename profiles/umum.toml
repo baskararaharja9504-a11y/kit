@@ -1,0 +1,52 @@
+# Profil format umum (schema 1). Semua nilai adalah bawaan kit; salin dan ubah seperlunya.
+# Tidak ada yang dikunci ke satu kampus atau dosen. Profil dengan nama, NIM, atau logo
+# disimpan di repo privat kit-data, bukan di sini.
+schema = 1
+
+[page]
+size = "A4"            # A4, A5, Letter, Legal
+margin_cm = { left = 4.0, top = 3.0, right = 3.0, bottom = 3.0 }
+
+[font]
+body = "Times New Roman"
+size = 12.0            # pt
+mono = "Courier New"
+# mono_size = 11.0     # bawaan: size - 1
+
+[para]
+spacing = 1.5          # kelipatan spasi baris
+align = "justify"      # justify, left, center, right
+first_line_cm = 1.25
+space_after_pt = 0.0
+
+[headings]
+levels = 3             # 1..4
+numbering = "decimal"  # decimal, none
+# sizes = [14.0, 12.0, 12.0, 12.0]   # bawaan: size + 2, lalu size
+h1_caps = false
+
+[captions]
+style = "sequential"   # sequential ("Tabel 3") atau per-chapter ("Tabel 2.3")
+label_table = "Tabel"
+label_figure = "Gambar"
+label_section = "Bagian"
+table_caption = "above"  # above, below
+sep = "."
+
+[table]
+header_fill = "D9D9D9"
+font_size = 10.0
+borders = "all"        # all, horizontal, none
+
+[sections]
+cover = true
+front = "roman"        # nomor halaman bagian depan (daftar isi, kata pengantar)
+body = "arabic"
+toc = true
+toc_title = "Daftar Isi"
+
+[cover]
+layout = "centered"    # centered atau aligned-colon
+byline = "Disusun oleh:"
+# logo = "logo.png"    # relatif terhadap berkas profil
+logo_width_cm = 3.0
