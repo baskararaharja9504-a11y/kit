@@ -34,6 +34,9 @@ struct Fmt {
     link: bool,
 }
 
+/// Blok kode dengan baris sebanyak ini atau kurang tidak dipecah antar halaman.
+const KEEP_TOGETHER_MAX: usize = 30;
+
 struct W<'a> {
     inp: &'a Input<'a>,
     rels: Vec<(String, &'static str, String, bool)>,
@@ -531,13 +534,18 @@ impl<'a> W<'a> {
             } => self.list(*ordered, *start, items, 0, out),
             Block::Code { text, .. } => {
                 let body = text.strip_suffix('\n').unwrap_or(text);
-                for line in body.split('\n') {
+                let lines: Vec<&str> = body.split('\n').collect();
+                // Blok pendek (diagram, potongan kode) dijaga utuh dalam satu halaman;
+                // blok panjang dibiarkan mengalir antar halaman.
+                let together = lines.len() <= KEEP_TOGETHER_MAX;
+                for (i, line) in lines.iter().enumerate() {
                     let line = line.trim_end_matches('\r').replace('\t', "    ");
                     let r = self.run(&line, Fmt::default());
                     out.push_str(&self.para(
                         &PPr {
                             style: Some("Code".into()),
                             keep_lines: true,
+                            keep_next: together && i + 1 < lines.len(),
                             ..PPr::default()
                         },
                         &r,
