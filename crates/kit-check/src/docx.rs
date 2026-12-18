@@ -779,8 +779,7 @@ fn cites(scan: &Scan, locs: &[String], out: &mut Vec<Finding>) {
     // Entri: (kunci penulis, tahun, indeks paragraf)
     let mut entries: Vec<(String, String, usize)> = Vec::new();
     let mut unparsed: Vec<usize> = Vec::new();
-    for i in head_i + 1..end {
-        let p = &scan.paras[i];
+    for (i, p) in scan.paras.iter().enumerate().take(end).skip(head_i + 1) {
         if p.n == 0 || p.level.is_some() {
             continue;
         }
