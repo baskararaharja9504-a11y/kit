@@ -15,6 +15,7 @@ kit-core = { path = "../kit-core" }
 kit-peek = { path = "../kit-peek" }
 kit-make = { path = "../kit-make" }
 kit-check = { path = "../kit-check" }
+kit-net = { path = "../kit-net" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true

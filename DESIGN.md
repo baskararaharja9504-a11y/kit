@@ -144,6 +144,18 @@ Perilaku:
 - `kit-make` menyediakan `analyze` (parse + resolve tanpa menulis) yang dipakai ulang `kit-check` untuk sumber `.md`, sehingga `make` dan `check` tidak pernah berbeda pendapat.
 - `kit-peek` mendapat `docx::format_facts` untuk R5, dan perbaikan: paragraf tanpa `pStyle` memakai gaya paragraf bawaan dokumen, bukan `docDefaults` (sebelumnya spasi 1,5 terbaca 1,0 pada dokumen buatan `make`).
 
+## 7b. `net`: statistik capture jaringan
+
+Dipicu tugas laporan Wireshark (capture pcapng 4,6 GB). Alasan modul sendiri: berkas sebesar itu tidak bisa dimuat ke konteks, dan angka laporan (paket, byte, Mbps, conversation, detik anomali) harus bisa dihitung ulang tanpa membuka Wireshark.
+
+- Satu lintasan streaming; pembaca pcap/pcapng sendiri (std saja), dekode Ethernet/VLAN/SLL, IPv4, IPv6 (header ekstensi), TCP, UDP. Tidak ada dissector aplikasi: TLS, QUIC, DNS, dan flag Expert Wireshark sengaja tidak dihitung.
+- Byte = panjang frame asli (kolom Length Wireshark), bukan panjang tersimpan. Panjang total IP nol (offload TSO/LSO) dipulihkan dari panjang frame.
+- Waktu per detik relatif terhadap paket pertama, indeks mulai 0. Simpangan baku populasi; ambang mu - 2 sigma pada jendela eksplisit atau fase aktif (detik pertama sampai terakhir di atas `--active` Mbps).
+- `--local` diperlukan untuk arah per detik dan ACK murni keluar (menghindari lintasan kedua pada berkas besar). Tanpa itu, alamat tersibuk disarankan di catatan.
+- Batas memori: tiap himpunan conversation/endpoint dibatasi 4 juta entri, tabel talker 1 juta, deret per detik 2^21 detik; bila terlampaui, hasil diberi catatan "batas bawah".
+- Berkas rusak atau terpotong: hasil parsial dengan catatan, bukan galat; hanya magic yang salah atau berkas yang tidak bisa dibuka yang gagal (exit 2).
+- Ekspor CSV Wireshark didukung untuk statistik ukuran dan laju; tanpa MAC, port, flag. Bila nomor paket terakhir tidak sama dengan jumlah baris, ada catatan ekspor parsial.
+
 ## 8. `calc`
 
 Registri fungsi kecil dengan satu pintu: `kit calc <ns.fn> args`. Mulai kosong; fungsi ditambah saat dibutuhkan, kandidat awal: `stats` (deskriptif), `subnet` (CIDR/VLSM), `base` (konversi basis, two's complement), `modular` (gcd, invers, pangkat modular), `fin` (HPP, titik impas, balik modal), `score` (bobot-skor, SAW/AHP). Angka berformat id-ID (Rp6.217.500; 16,8%).
@@ -182,7 +194,7 @@ Kebijakan: tiap fase harus sudah dipakai di satu tugas nyata sebelum lanjut. Bil
 
 ## 13. Sengaja tidak dibangun
 
-Pembungkus `run` (compiler bisa dipanggil langsung), pemeriksa kemiripan, CLI catatan sumber (cukup file biasa), emulator 8086, OCR, analisis pcap (ditunda sampai ada tugas jaringan lagi).
+Pembungkus `run` (compiler bisa dipanggil langsung), pemeriksa kemiripan, CLI catatan sumber (cukup file biasa), emulator 8086, OCR. Analisis pcap sudah dibangun sebagai `net` (bagian 7b); dissector penuh tetap tidak.
 
 ## 14. Keputusan terbuka
 
