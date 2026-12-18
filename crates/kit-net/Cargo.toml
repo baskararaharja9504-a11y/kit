@@ -1,0 +1,13 @@
+[package]
+name = "kit-net"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "kit-net: streaming statistics for pcap, pcapng and Wireshark CSV exports"
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0
+
+`kit net`: statistik capture jaringan, dibangun untuk tugas Wireshark Manajemen Jaringan (capture pcapng 4,6 GB, 2,8 juta paket).
+
+- `kit net <berkas>`: pcap, pcapng (little/big endian, beberapa seksi, `if_tsresol`, paket yang dibuang dari blok statistik antarmuka), dan ekspor CSV Wireshark. Satu lintasan streaming, memori kecil. Keluaran: paket, byte (panjang frame asli), waktu awal/akhir dengan zona `--tz`, durasi, rata-rata paket/detik, byte/paket, Mbps, paket terbuang, porsi IPv4/IPv6/ARP dan TCP/UDP/ICMP, jumlah conversation dan endpoint (Ethernet, IPv4, IPv6, TCP, UDP), talker dan port teratas, hitungan flag TCP (SYN, SYN+ACK, RST, FIN, zero window).
+- `--local IP`: pemisahan masuk/keluar (total dan per detik) dan jumlah ACK murni keluar. Tanpa `--local`, alamat tersibuk disebut di catatan.
+- Deret per detik (bin 1 detik dari paket pertama, indeks mulai 0): rata-rata, simpangan baku populasi, koefisien variasi, ambang mu - 2 sigma, dan detik di bawah ambang pada jendela `--window A-B` atau fase aktif otomatis (`--active MBPS`, bawaan 10). `--minutes` menambah tabel per menit, `--series FILE` menulis deret per detik ke CSV.
+- CSV Wireshark: statistik ukuran dan laju yang sama plus kolom Protocol dan pasangan alamat; ada catatan bila nomor paket terakhir tidak sama dengan jumlah baris (ekspor parsial atau terfilter).
+- Tidak dihitung: flag Expert Wireshark, pembagian byte TLS vs TCP, latensi, DNS. Itu butuh dissector penuh.
+- Crate baru `kit-net` (tanpa dependensi selain `serde_json`), `kit guide net`, 32 tes unit, 5 tes end-to-end. Contoh `netcli` (tanpa clap) untuk dijalankan langsung di mesin tanpa `kit`.
+
 ## 0.3.1
 
 Perbaikan dari pemakaian `kit make` pada tugas nyata pertama (jawaban Matematika Diskrit dengan gambar pohon ASCII):

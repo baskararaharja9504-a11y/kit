@@ -2,6 +2,7 @@ mod check;
 mod doctor;
 mod guide;
 mod make;
+mod net;
 mod peek;
 
 use clap::error::ErrorKind;
@@ -49,6 +50,8 @@ enum Cmd {
     Make(make::Args),
     /// Check a docx or Markdown source for structure and consistency problems
     Check(check::Args),
+    /// Streaming statistics for a pcap/pcapng capture or a Wireshark CSV export
+    Net(net::Args),
 }
 
 fn main() -> ExitCode {
@@ -124,6 +127,19 @@ fn run(cli: &Cli) -> Result<String, KitError> {
                 out.line(l);
             }
             "make"
+        }
+        Some(Cmd::Net(args)) => {
+            let report = net::run(args)?;
+            if cli.json {
+                let s = serde_json::to_string(&report.json)
+                    .map_err(|e| KitError::internal(e.to_string()))?;
+                return kit_core::budget::render_json("net", &s, cli.full, Path::new("."))
+                    .map_err(|e| KitError::internal(format!("cannot write .kit-out: {e}")));
+            }
+            for l in report.lines {
+                out.line(l);
+            }
+            "net"
         }
         Some(Cmd::Check(args)) => {
             let report = check::run(args)?;

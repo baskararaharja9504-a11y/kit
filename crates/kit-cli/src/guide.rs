@@ -21,9 +21,10 @@ pub fn run(out: &mut Out, topic: Option<&str>) -> Result<(), KitError> {
         Some("peek") => peek_guide(out),
         Some("make") => make_guide(out),
         Some("check") => check_guide(out),
+        Some("net") => net_guide(out),
         Some(other) => {
             return Err(KitError::usage(format!(
-                "unknown topic '{other}' (try: doctor, guide, peek, make, check)"
+                "unknown topic '{other}' (try: doctor, guide, peek, make, check, net)"
             )));
         }
     }
@@ -45,6 +46,8 @@ fn main_guide(out: &mut Out) {
     out.line("                    (see `kit guide make`)");
     out.line("  check <file>      docx or .md: refs, numbering, citations, placeholders, format");
     out.line("                    (exit 2 if findings; see `kit guide check`)");
+    out.line("  net <capture>     pcap/pcapng/Wireshark CSV: packets, bytes, Mbps, conversations,");
+    out.line("                    per-second mu-2sd anomalies (see `kit guide net`)");
     out.line("");
     out.line("Planned, built only when a real task needs them: calc");
     out.line("");
@@ -132,4 +135,23 @@ fn check_guide(out: &mut Out) {
     out.line("facts.toml: schema=1, then [[fakta]] nama=.. nilai=\"Rp6.217.500\" dekat=\"regex\"");
     out.line("  Numbers of the same shape within 80 chars after `dekat` must equal `nilai`.");
     out.line("Everything before the first heading of a docx counts as cover and is not checked.");
+}
+
+fn net_guide(out: &mut Out) {
+    out.line("kit net <file.pcapng|.pcap|.csv> [--local IP] [--window A-B] [--tz +7] [--minutes]");
+    out.line("        [--top N] [--active MBPS] [--series FILE [--force]]");
+    out.line("Read-only, one streaming pass, memory stays small (4.6 GB capture ~ 20-60 s).");
+    out.line("pcap/pcapng: packets, bytes (original frame length), first/last time, drops");
+    out.line("  (isb_ifdrop), ipv4/ipv6/arp, tcp/udp/icmp, conversations and endpoints");
+    out.line("  (Ethernet, IPv4, IPv6, TCP, UDP), top talkers and ports, TCP flag counts.");
+    out.line("--local IP adds tx/rx split, per-second direction and outgoing ACK-only counts.");
+    out.line("Rate stats use 1 s bins from the first packet; seconds are 0-based.");
+    out.line("  Default window = active phase (first..last second >= --active Mbps);");
+    out.line("  mean, sd (population), cv, mu-2sd and the seconds below it.");
+    out.line("--minutes: per-minute Mbps, packets/s, MB (MB = 10^6 B, last minute = real span).");
+    out.line("CSV (Wireshark File > Export Packet Dissections > CSV): same rate/size stats,");
+    out.line("  protocol column, address pairs; no MACs, ports or flags. A note appears when");
+    out.line("  the last packet No. differs from the row count (filtered or partial export).");
+    out.line("Not computed: Wireshark expert flags, TLS-vs-TCP byte split, latency, DNS.");
+    out.line("Exit: 0 ok, 1 usage, 2 unreadable or invalid input.");
 }

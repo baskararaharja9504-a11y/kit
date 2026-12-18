@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "kit-check"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "kit-core",
  "kit-make",
@@ -546,12 +546,13 @@ dependencies = [
 
 [[package]]
 name = "kit-cli"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "clap",
  "kit-check",
  "kit-core",
  "kit-make",
+ "kit-net",
  "kit-peek",
  "serde",
  "serde_json",
@@ -560,14 +561,14 @@ dependencies = [
 
 [[package]]
 name = "kit-core"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "sha2",
 ]
 
 [[package]]
 name = "kit-make"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "kit-core",
  "pulldown-cmark",
@@ -579,8 +580,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-net"
+version = "0.4.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
 name = "kit-peek"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "calamine",
  "csv",
