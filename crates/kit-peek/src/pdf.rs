@@ -233,10 +233,8 @@ fn info_title(doc: &Document) -> Option<String> {
         return None;
     };
     let text = if raw.starts_with(&[0xFE, 0xFF]) {
-        let units: Vec<u16> = raw[2..]
-            .chunks_exact(2)
-            .map(|c| u16::from_be_bytes([c[0], c[1]]))
-            .collect();
+        let (pairs, _) = raw[2..].as_chunks::<2>();
+        let units: Vec<u16> = pairs.iter().map(|c| u16::from_be_bytes(*c)).collect();
         String::from_utf16_lossy(&units)
     } else {
         raw.iter().map(|b| *b as char).collect()
