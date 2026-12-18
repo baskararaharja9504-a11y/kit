@@ -1,0 +1,10 @@
+sheets: Penjualan A1:C4, Catatan A1:A2
+sheet "Penjualan": 3 rows x 3 cols, header row 1
+  A Produk text    0% empty  3 distinct
+  B Jumlah int     0% empty  min 2 max 5 avg 3.333
+  C Harga  int     0% empty  min 30000 max 150000 avg 100000
+sample:
+  r2: Tenda | 3 | 150000
+  r3: Carrier | 5 | 120000
+  r4: Kompor | 2 | 30000
+other sheets: --section <name> (or #N)

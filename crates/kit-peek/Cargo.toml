@@ -1,0 +1,21 @@
+[package]
+name = "kit-peek"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "kit-peek: automatic summaries for pdf, docx, xlsx/csv, pptx, ipynb, zip and folders"
+
+[dependencies]
+kit-core = { path = "../kit-core" }
+serde.workspace = true
+serde_json.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+calamine.workspace = true
+csv.workspace = true
+regex.workspace = true
+pdf-extract.workspace = true
+
+[lints]
+workspace = true

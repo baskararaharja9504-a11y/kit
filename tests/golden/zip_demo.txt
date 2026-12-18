@@ -1,0 +1,10 @@
+root: demo/
+langs: Rust 3 loc (1), TOML 3 loc (1), Markdown 2 loc (1)
+manifest: Cargo.toml (demo 0.1.0)
+entry: src/main.rs
+readme: Demo / proyek contoh
+skipped: .git, node_modules
+tree:
+  src/ (1 files): main.rs
+  Cargo.toml
+  README.md

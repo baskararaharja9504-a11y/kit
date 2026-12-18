@@ -1,0 +1,5 @@
+kernel python3 (Python 3), nbformat 4.5
+cells: 2 code (1 with output), 1 markdown
+  1 md   # Analisis QRIS
+  2 code import pandas as pd  [out]
+  3 code print('halo')

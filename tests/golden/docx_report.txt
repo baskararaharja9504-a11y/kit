@@ -1,0 +1,9 @@
+font Times New Roman 12pt; margins L2.5 T2.5 R2.5 B2.5 cm A4
+tables 1, images 0, footnotes 0
+title: Laporan Uji Docx
+headings (5):
+  1 Pendahuluan
+    1.1 Latar Belakang
+    1.2 Tujuan
+  2 Metode
+  3 Kesimpulan
