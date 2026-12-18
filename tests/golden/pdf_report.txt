@@ -1,0 +1,11 @@
+title: Laporan Uji Peek
+headings (5):
+  p1  Laporan Uji Peek
+    p1  1 Pendahuluan
+      p1  1.1 Latar Belakang
+    p2  2 Metode
+    p3  3 Hasil
+pages (first line):
+  p1  Laporan Uji Peek
+  p2  2 Metode
+  p3  3 Hasil

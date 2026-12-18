@@ -1,0 +1,9 @@
+table: 3 rows x 4 cols, header row 1
+  A id      text    0% empty  3 distinct
+  B nama    text    0% empty  3 distinct
+  C nilai   num    33% empty  min 80.5 max 91 avg 85.75
+  D tanggal date    0% empty  2026-01-02 .. 2026-01-05
+sample:
+  r2: 001 | Ani | 80.5 | 2026-01-02
+  r3: 002 | Budi |  | 2026-01-03
+  r4: 003 | Citra | 91 | 2026-01-05

@@ -3,6 +3,7 @@
 //! Bila melebihi budget dan `full` mati, isi lengkap ditulis ke
 //! `.kit-out/<cmd>-<hash8>.txt` dan yang dikembalikan hanya kepala + penunjuk file.
 
+use crate::text::truncate_chars;
 use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -39,17 +40,7 @@ impl Out {
             return Ok(text);
         }
 
-        let digest = Sha256::digest(text.as_bytes());
-        let mut hex = String::new();
-        for b in digest.iter().take(4) {
-            write!(hex, "{b:02x}").expect("write to String");
-        }
-        let rel = format!(".kit-out/{cmd}-{hex}.txt");
-        let path = dir.join(&rel);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(&path, &text)?;
+        let rel = write_overflow(cmd, "txt", &text, dir)?;
 
         let mut head = String::new();
         let mut shown = 0usize;
@@ -73,14 +64,34 @@ impl Out {
     }
 }
 
-fn truncate_chars(s: &str, max: usize) -> String {
-    if s.chars().count() <= max {
-        s.to_string()
-    } else {
-        let mut t: String = s.chars().take(max - 1).collect();
-        t.push('…');
-        t
+/// Tulis isi lengkap ke `.kit-out/<cmd>-<hash8>.<ext>` di bawah `dir`; kembalikan path relatif.
+fn write_overflow(cmd: &str, ext: &str, text: &str, dir: &Path) -> io::Result<String> {
+    let digest = Sha256::digest(text.as_bytes());
+    let mut hex = String::new();
+    for b in digest.iter().take(4) {
+        write!(hex, "{b:02x}").expect("write to String");
     }
+    let rel = format!(".kit-out/{cmd}-{hex}.{ext}");
+    let path = dir.join(&rel);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)?;
+    }
+    fs::write(&path, text)?;
+    Ok(rel)
+}
+
+/// Keluaran JSON yang selalu valid. Bila JSON melebihi budget dan `full` mati, JSON lengkap
+/// ditulis ke `.kit-out/<cmd>-<hash8>.json` dan yang dicetak hanya objek kecil penunjuk
+/// (`{"truncated":true,"file":...,"bytes":...}`), jadi pembaca tidak pernah menerima JSON terpotong.
+pub fn render_json(cmd: &str, json: &str, full: bool, dir: &Path) -> io::Result<String> {
+    if full || json.len() <= MAX_BYTES {
+        return Ok(json.to_string());
+    }
+    let rel = write_overflow(cmd, "json", json, dir)?;
+    Ok(format!(
+        "{{\"truncated\":true,\"file\":\"{rel}\",\"bytes\":{}}}",
+        json.len()
+    ))
 }
 
 #[cfg(test)]
@@ -144,6 +155,36 @@ mod tests {
         let a = o.render("t", false, &dir).unwrap();
         let b = o.render("t", false, &dir).unwrap();
         assert_eq!(a, b);
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn json_within_budget_passes_through() {
+        let dir = tmp("json-small");
+        let s = render_json("t", "{\"a\":1}", false, &dir).unwrap();
+        assert_eq!(s, "{\"a\":1}");
+        assert!(!dir.join(".kit-out").exists());
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn json_overflow_stays_valid_and_goes_to_file() {
+        let big = format!("{{\"x\":\"{}\"}}", "y".repeat(5000));
+        let dir = tmp("json-big");
+        let s = render_json("t", &big, false, &dir).unwrap();
+        assert!(s.len() <= MAX_BYTES);
+        assert!(s.starts_with("{\"truncated\":true,\"file\":\".kit-out/t-"));
+        assert!(s.ends_with(&format!("\"bytes\":{}}}", big.len())));
+        let rel = s
+            .split("\"file\":\"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap();
+        assert!(rel.ends_with(".json"));
+        assert_eq!(fs::read_to_string(dir.join(rel)).unwrap(), big);
+        assert_eq!(render_json("t", &big, true, &dir).unwrap(), big);
         fs::remove_dir_all(dir).unwrap();
     }
 

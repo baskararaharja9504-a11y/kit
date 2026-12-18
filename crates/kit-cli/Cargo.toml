@@ -12,9 +12,13 @@ path = "src/main.rs"
 
 [dependencies]
 kit-core = { path = "../kit-core" }
+kit-peek = { path = "../kit-peek" }
 clap.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+zip.workspace = true

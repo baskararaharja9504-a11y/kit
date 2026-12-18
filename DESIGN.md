@@ -67,6 +67,30 @@ Global: `--full` (matikan budget), `--json`, `-o <path>`, `--force` (boleh menim
 
 `--find`: tak peka huruf besar, maks 5 hasil, tiap hasil berisi file/halaman/baris dan cuplikan <= 160 karakter. Pustaka PDF dipilih setelah uji kualitas ekstraksi.
 
+### Catatan implementasi F1
+
+Irisan (`--find`, `--page`, `--section`) saling eksklusif; bentrok adalah galat penggunaan (exit 1) yang dicek sebelum berkas dibuka. `--page` hanya pdf/pptx, `--section` tidak berlaku untuk keduanya.
+
+| Tipe | `--section ID` | Lokasi hasil `--find` |
+|---|---|---|
+| pdf | (tidak ada; pakai `--page N[-M]`) | `p2:4` (halaman:baris) |
+| docx | id heading dari ringkasan: `1`, `1.1`, `1.2` (dihitung dari urutan heading) | `para 14 (sec 1.1)` |
+| pptx | (tidak ada; pakai `--page`) | `s2:3` (slide:baris) |
+| xlsx | `SHEET`, `SHEET:10-20`, `10-20` (sheet pertama), `#2` (sheet ke-2) | `Sheet!B7` |
+| csv | `10-20` (nomor baris) | `C12` (kolom+baris) |
+| ipynb | nomor sel (mulai 1) | `c4:2` (sel:baris) |
+| zip/folder | path berkas (200 baris awal) atau folder (daftar isi) | `path:baris` |
+
+Aturan keluaran: baris pertama `tipe  nama  ukuran  ...`; urutan deterministik; `--json` mengikuti anggaran yang sama (lihat `kit-core::budget::render_json`).
+
+Keputusan dependensi (diukur, bukan ditebak):
+
+- PDF: `pdf-extract` di atas `lopdf`. Dibanding `pdf_oxide` (167 crate, build 6m53s di 2 core, biner ~6,1 MB), kualitas teks setara pada PDF LibreOffice, LaTeX, Chrome, wkhtmltopdf, matplotlib, object stream, dan sama-sama kehilangan ligatur "fi" seperti `pdftotext`. Deteksi heading memakai `OutputDev` sendiri yang mencatat ukuran font per baris.
+- docx/pptx: parser `quick-xml` sendiri atas OOXML. `docx-rs` ditunda; ia berguna untuk menulis (F2), sedangkan `peek` membaca gaya, tema, dan field langsung.
+- xlsx: `calamine` mode streaming; csv: `csv`; zip: `zip` (hanya `deflate`); pencarian regex: `regex` dengan batas ukuran program.
+- Profil release memakai unwind (bukan abort) agar panic parser pihak ketiga menjadi galat exit 2 lewat `catch_unwind`.
+- Fixture: berkas teks kecil di `tests/fixtures/`; docx/xlsx/pptx/zip/pdf dibangun di dalam tes (lihat `tests/fixtures/README.md`). Golden test: `tests/golden/`, diperbarui dengan `KIT_BLESS=1`.
+
 ## 5. `make`: dialek Markdown
 
 Front-matter TOML: `title`, `author`, `course`, `date`, `profile`, `cover` (daftar bidang bebas).
@@ -107,7 +131,7 @@ Registri fungsi kecil dengan satu pintu: `kit calc <ns.fn> args`. Mulai kosong; 
 
 - Crate library + CLI tipis; tiap modul di balik `feature`; default ringan, fitur berat opsional.
 - `#![forbid(unsafe_code)]` di semua crate kita.
-- Dependensi awal: clap, serde, toml, zip, quick-xml, docx-rs, calamine, rust_xlsxwriter, pulldown-cmark, csv, sha2 (+ pustaka PDF hasil uji). Dependensi baru harus aktif dipelihara dan tidak menambah waktu build berlebihan.
+- Dependensi awal: clap, serde, toml, zip, quick-xml, docx-rs, calamine, rust_xlsxwriter, pulldown-cmark, csv, sha2 (+ pustaka PDF hasil uji). Terpakai di F1: clap, serde, serde_json, zip, quick-xml, calamine, csv, regex, pdf-extract. Dependensi baru harus aktif dipelihara dan tidak menambah waktu build berlebihan.
 - Tes: `cargo test` dengan fixture sintetis kecil + golden test untuk teks ringkasan. CI: fmt, clippy, test, dan pemeriksaan `cargo tree` bahwa tidak ada crate jaringan.
 
 ## 10. Keamanan
