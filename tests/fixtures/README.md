@@ -6,6 +6,7 @@ Semua fixture sintetis dan kecil. Tidak ada materi dosen, jurnal, atau data prib
 |---|---|---|
 | `nilai.csv` | csv bertitik koma, kolom berawalan nol, sel kosong, tanggal | ditulis tangan |
 | `notebook.ipynb` | notebook nbformat 4 dengan satu sel beroutput | ditulis tangan |
+| `mono-code.pdf` | PDF cetak Chrome dengan font Liberation Mono (CID TrueType, `/DW 0`, `/W` bentuk rentang); uji regresi spasi per huruf | `google-chrome --headless --no-sandbox --no-pdf-header-footer --print-to-pdf=mono-code.pdf file://$PWD/mono-code.html` (sumber: `mono-code.html`) |
 | `encrypted.pdf` | PDF satu halaman, AES-256, password pengguna `rahasia` | `qpdf` dari `plain.pdf` buatan builder tes (lihat bagian bawah) |
 
 Fixture lain (docx, xlsx, pptx, zip, pdf) **dibangun di dalam tes** oleh

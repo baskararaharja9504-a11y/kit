@@ -124,6 +124,61 @@ fn pdf_find_reports_page_and_line() {
     assert!(bad.err().starts_with("error: bad regex: "), "{}", bad.err());
 }
 
+/// Regresi: font monospace Chrome/Skia (`/DW 0`, `/W [0 97 600.1]`) membuat `pdf-extract` 0.12
+/// menyisipkan spasi di antara tiap huruf, sehingga `--find read_excel` tidak menemukan apa pun.
+#[test]
+fn pdf_monospace_cid_font_text_is_not_letterspaced() {
+    let w = Work::new("pdf-mono");
+    fs::copy(fixture("mono-code.pdf"), w.path("mono-code.pdf")).unwrap();
+    let hit = w
+        .kit(&["peek", "mono-code.pdf", "--find", "read_excel"])
+        .ok();
+    assert!(hit.contains("1 hit"), "{hit}");
+    assert!(
+        hit.contains("pd.read_excel(nama_file, sheet_name='contoh')"),
+        "{hit}"
+    );
+    let page = w.kit(&["peek", "mono-code.pdf", "--page", "1"]).ok();
+    assert!(
+        page.contains("print('Ukuran data:', df_contoh.shape)"),
+        "{page}"
+    );
+    assert!(!page.contains("p r i n t"), "letter-spaced text:\n{page}");
+}
+
+/// Regresi: PDF cetak notebook punya dua kelas teks isi (kode kecil, markdown sedang); paragraf
+/// markdown tidak boleh dianggap heading.
+#[test]
+fn pdf_with_two_body_font_classes_lists_only_real_headings() {
+    let w = Work::new("pdf-two-body");
+    let mut lines: Vec<(f32, String)> = vec![(14.0, "1. Membaca dataset".into())];
+    for i in 0..12 {
+        lines.push((
+            6.5,
+            format!("df_{i} = pd.read_excel(nama_file, sheet_name='contoh_{i}')"),
+        ));
+    }
+    for i in 0..8 {
+        lines.push((
+            8.0,
+            format!("Paragraf penjelasan nomor {i} membahas hasil pembacaan data contoh."),
+        ));
+    }
+    lines.push((12.0, "2. Membersihkan data".into()));
+    let page = PdfPage {
+        lines: lines.iter().map(|(s, t)| (*s, t.as_str())).collect(),
+        image: false,
+    };
+    pdf(&w.path("nb.pdf"), None, &[page]);
+    let out = w.kit(&["peek", "nb.pdf"]).ok();
+    assert!(out.contains("headings (2):"), "{out}");
+    assert!(
+        out.contains("1. Membaca dataset") && out.contains("2. Membersihkan data"),
+        "{out}"
+    );
+    assert!(!out.contains("Paragraf penjelasan\n"), "{out}");
+}
+
 #[test]
 fn pdf_encrypted_truncated_and_fake_exit_2() {
     let w = Work::new("pdf-bad");
@@ -289,6 +344,30 @@ fn xlsx_without_declared_dimension_shows_no_fake_range() {
     assert!(!out.contains("A1:A1"), "{out}");
     assert!(out.contains("sheets: Data\n"), "{out}");
     assert!(out.contains("1 rows x 2 cols"), "{out}");
+}
+
+/// Irisan baris yang diminta eksplisit tidak boleh memotong sel panjang seperti pada ringkasan.
+#[test]
+fn xlsx_section_rows_show_long_cells_in_full() {
+    let w = Work::new("xlsx-long");
+    let note = "Deadline 23 Desember 2026 Jam 23.59 WIB, proyek disubmit di elearning dengan nama berkas sesuai ketentuan dosen.";
+    xlsx(
+        &w.path("note.xlsx"),
+        &[(
+            "Sheet1",
+            vec![
+                vec![Cell::S("Tema"), Cell::S("Catatan")],
+                vec![Cell::S("A"), Cell::S(note)],
+            ],
+        )],
+    );
+    let rows = w.kit(&["peek", "note.xlsx", "--section", "2-2"]).ok();
+    assert!(rows.contains(note), "long cell truncated:\n{rows}");
+    let summary = w.kit(&["peek", "note.xlsx"]).ok();
+    assert!(
+        !summary.contains(note),
+        "summary must keep sample cells short:\n{summary}"
+    );
 }
 
 #[test]

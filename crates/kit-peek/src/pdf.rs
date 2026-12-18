@@ -8,7 +8,9 @@
 use crate::{file_size, head_line, io_msg, json_base, Report, Visit};
 use kit_core::error::KitError;
 use kit_core::text::{one_line, truncate_chars};
-use pdf_extract::{output_doc_page, Document, MediaBox, Object, OutputDev, OutputError, Transform};
+use pdf_extract::{
+    output_doc_page, Document, MediaBox, Object, ObjectId, OutputDev, OutputError, Transform,
+};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -211,6 +213,7 @@ pub fn load(path: &Path) -> Result<Loaded, KitError> {
     if doc.is_encrypted() && doc.decrypt("").is_err() {
         return Err(KitError::input("encrypted pdf: password required"));
     }
+    fix_cid_widths(&mut doc);
     let page_nums: Vec<u32> = doc.get_pages().keys().copied().collect();
     if page_nums.is_empty() {
         return Err(KitError::input("not a valid pdf: no pages"));
@@ -220,6 +223,87 @@ pub fn load(path: &Path) -> Result<Loaded, KitError> {
         bytes,
         page_nums,
     })
+}
+
+/// Batas ekspansi array `/W` per font (jumlah lebar), agar PDF jahat tidak menghabiskan memori.
+const MAX_W_ENTRIES: usize = 200_000;
+
+/// Ubah bentuk rentang `c_first c_last w` pada array `/W` menjadi bentuk daftar `c [w w ...]`.
+/// `pdf-extract` 0.12 salah membaca bentuk rentang (ketiga nilainya diambil dari elemen yang sama
+/// dan rentangnya kosong), sehingga lebar glyph jatuh ke `/DW`. Font monospace dari Chrome/Skia
+/// (`/DW 0`, `/W [0 97 600.1]`) lalu berlebar nol dan setiap huruf disisipi spasi.
+/// `None` bila tidak ada yang perlu diubah atau susunannya tak terduga (dibiarkan apa adanya).
+fn expand_w(w: &[Object]) -> Option<Vec<Object>> {
+    let mut out: Vec<Object> = Vec::new();
+    let (mut i, mut changed, mut total) = (0usize, false, 0usize);
+    while i < w.len() {
+        let first = w[i].as_i64().ok()?;
+        match w.get(i + 1)? {
+            Object::Array(list) => {
+                total += list.len();
+                out.push(w[i].clone());
+                out.push(w[i + 1].clone());
+                i += 2;
+            }
+            other => {
+                let last = other.as_i64().ok()?;
+                let width = w.get(i + 2)?.clone();
+                if last < first {
+                    return None;
+                }
+                let n = usize::try_from(last - first + 1).ok()?;
+                total += n;
+                if total > MAX_W_ENTRIES {
+                    return None;
+                }
+                out.push(Object::Integer(first));
+                out.push(Object::Array(vec![width; n]));
+                i += 3;
+                changed = true;
+            }
+        }
+        if total > MAX_W_ENTRIES {
+            return None;
+        }
+    }
+    changed.then_some(out)
+}
+
+/// Terapkan `expand_w` pada semua font CID (`/W` langsung atau lewat referensi).
+fn fix_cid_widths(doc: &mut Document) {
+    let mut edits: Vec<(ObjectId, Vec<Object>)> = Vec::new();
+    for (id, obj) in &doc.objects {
+        let Object::Dictionary(d) = obj else { continue };
+        let is_cid = matches!(
+            d.get(b"Subtype").and_then(Object::as_name),
+            Ok(b"CIDFontType0" | b"CIDFontType2")
+        );
+        if !is_cid {
+            continue;
+        }
+        match d.get(b"W") {
+            Ok(Object::Array(w)) => {
+                if let Some(fixed) = expand_w(w) {
+                    edits.push((*id, fixed));
+                }
+            }
+            Ok(Object::Reference(r)) => {
+                if let Ok(Object::Array(w)) = doc.get_object(*r) {
+                    if let Some(fixed) = expand_w(w) {
+                        edits.push((*r, fixed));
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    for (id, fixed) in edits {
+        match doc.objects.get_mut(&id) {
+            Some(Object::Array(a)) => *a = fixed,
+            Some(Object::Dictionary(d)) => d.set("W", Object::Array(fixed)),
+            _ => {}
+        }
+    }
 }
 
 /// Judul dari kamus Info (UTF-16BE ber-BOM atau Latin-1).
@@ -289,6 +373,9 @@ fn repeating(pages: &[PageInfo]) -> BTreeSet<String> {
         .collect()
 }
 
+/// Ukuran teks isi. Dokumen bisa punya beberapa kelas teks isi (cetak notebook: kode 6,5 pt dan
+/// markdown 8 pt), jadi dipilih ukuran **terbesar** di antara kelas yang memuat >= 25% karakter;
+/// kalau tidak ada yang sebesar itu, kelas dengan karakter terbanyak.
 fn body_size(pages: &[PageInfo]) -> f64 {
     let mut h: BTreeMap<i64, usize> = BTreeMap::new();
     for p in pages {
@@ -297,9 +384,18 @@ fn body_size(pages: &[PageInfo]) -> f64 {
             *h.entry(key).or_insert(0) += l.text.chars().count();
         }
     }
-    h.into_iter()
-        .max_by_key(|(k, n)| (*n, std::cmp::Reverse(*k)))
-        .map_or(0.0, |(k, _)| k as f64 / 2.0)
+    let total: usize = h.values().sum();
+    let big = h
+        .iter()
+        .filter(|(_, n)| **n * 4 >= total)
+        .map(|(k, _)| *k)
+        .max();
+    let pick = big.or_else(|| {
+        h.iter()
+            .max_by_key(|(k, n)| (**n, std::cmp::Reverse(**k)))
+            .map(|(k, _)| *k)
+    });
+    pick.map_or(0.0, |k| k as f64 / 2.0)
 }
 
 fn has_leader(s: &str) -> bool {
@@ -690,6 +786,85 @@ mod tests {
                 (2, "1 Pendahuluan"),
                 (3, "Latar Belakang")
             ]
+        );
+    }
+
+    #[test]
+    fn w_range_form_is_expanded_to_list_form() {
+        // bentuk Chrome/Skia: /W [0 3 600.5]
+        let w = vec![Object::Integer(0), Object::Integer(3), Object::Real(600.5)];
+        let out = expand_w(&w).expect("range form must be rewritten");
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0], Object::Integer(0));
+        let Object::Array(list) = &out[1] else {
+            panic!("list expected")
+        };
+        assert_eq!(list.len(), 4);
+        assert!(list.iter().all(|o| *o == Object::Real(600.5)));
+    }
+
+    #[test]
+    fn w_list_form_and_mixed_forms() {
+        let list = vec![
+            Object::Integer(5),
+            Object::Array(vec![Object::Integer(500), Object::Integer(600)]),
+        ];
+        assert!(expand_w(&list).is_none(), "list form needs no change");
+        let mixed = vec![
+            Object::Integer(1),
+            Object::Array(vec![Object::Integer(250)]),
+            Object::Integer(10),
+            Object::Integer(11),
+            Object::Integer(700),
+        ];
+        let out = expand_w(&mixed).expect("mixed has a range");
+        assert_eq!(out.len(), 4);
+        assert_eq!(out[2], Object::Integer(10));
+    }
+
+    #[test]
+    fn w_malformed_or_huge_is_left_alone() {
+        // rentang terbalik, elemen kurang, dan rentang raksasa tidak boleh panic atau memakan memori
+        let reversed = vec![Object::Integer(9), Object::Integer(2), Object::Integer(500)];
+        assert!(expand_w(&reversed).is_none());
+        let short = vec![Object::Integer(0), Object::Integer(5)];
+        assert!(expand_w(&short).is_none());
+        let huge = vec![
+            Object::Integer(0),
+            Object::Integer(10_000_000),
+            Object::Integer(500),
+        ];
+        assert!(expand_w(&huge).is_none());
+        let not_ints = vec![
+            Object::Name(b"x".to_vec()),
+            Object::Integer(1),
+            Object::Integer(2),
+        ];
+        assert!(expand_w(&not_ints).is_none());
+    }
+
+    #[test]
+    fn two_body_classes_do_not_turn_paragraphs_into_headings() {
+        // meniru cetak notebook: kode 6,5 pt, teks markdown 8 pt, judul sedikit dan lebih besar
+        let code = |t: &str| line(t, 6.5, false);
+        let text = |t: &str| line(t, 8.0, false);
+        let mut lines = vec![line("1. Extract: membaca dataset", 12.5, true)];
+        for _ in 0..30 {
+            lines.push(code(
+                "df = pd.read_excel(nama_file, sheet_name='qris_dompet_digital')",
+            ));
+        }
+        for _ in 0..20 {
+            lines.push(text(
+                "Data terdiri dari 240 baris dan 10 kolom, satu baris untuk satu responden.",
+            ));
+        }
+        lines.push(line("2. Transform dan Load", 11.5, true));
+        let h = detect_headings(&[page(1, lines)]);
+        let got: Vec<&str> = h.iter().map(|h| h.text.as_str()).collect();
+        assert_eq!(
+            got,
+            vec!["1. Extract: membaca dataset", "2. Transform dan Load"]
         );
     }
 

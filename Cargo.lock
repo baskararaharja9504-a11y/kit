@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "kit-cli"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "clap",
  "kit-core",
@@ -544,14 +544,14 @@ dependencies = [
 
 [[package]]
 name = "kit-core"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "sha2",
 ]
 
 [[package]]
 name = "kit-peek"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "calamine",
  "csv",
