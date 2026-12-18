@@ -737,12 +737,19 @@ fn describe(t: &Table) -> (Vec<ColInfo>, usize) {
     (out, all_empty)
 }
 
+/// Baris contoh pada ringkasan: sel dipangkas pendek agar muat anggaran.
 fn row_line(rownum: usize, row: &[V]) -> String {
+    row_line_w(rownum, row, 24, 150)
+}
+
+/// Baris pada irisan `--section 10-20`: pengguna memintanya, jadi sel (misalnya catatan atau
+/// komentar panjang) diberi ruang jauh lebih lebar.
+fn row_line_w(rownum: usize, row: &[V], cell_cap: usize, line_cap: usize) -> String {
     let cells: Vec<String> = row
         .iter()
-        .map(|v| truncate_chars(&one_line(&v.show(), 40), 24))
+        .map(|v| truncate_chars(&one_line(&v.show(), cell_cap), cell_cap))
         .collect();
-    truncate_chars(&format!("  r{rownum}: {}", cells.join(" | ")), 150)
+    truncate_chars(&format!("  r{rownum}: {}", cells.join(" | ")), line_cap)
 }
 
 /// Blok statistik satu tabel, ditambahkan ke `r`.
@@ -968,7 +975,7 @@ pub fn section(path: &Path, kind: Kind, spec: &str) -> Result<Report, KitError> 
     }
     r.line(format!("{label} rows {a}-{b}: {} row(s)", rows.len()));
     for (n, row) in &rows {
-        r.line(row_line(*n, row));
+        r.line(row_line_w(*n, row, 200, 800));
     }
     m.insert("range".into(), json!([a, b]));
     m.insert(

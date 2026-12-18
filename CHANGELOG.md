@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+Perbaikan dari uji `kit peek` pada berkas tugas nyata (notebook Colab, PDF cetaknya, dua xlsx):
+
+- PDF: teks font monospace dari Chrome/Skia (misalnya kode pada cetak Colab) tidak lagi dipecah menjadi huruf-huruf bersepasi, sehingga `--find` dan `--page` pada kode berfungsi. Penyebabnya bug `pdf-extract` 0.12: array `/W` bentuk rentang `c_first c_last w` dibaca salah dan lebar glyph jatuh ke `/DW 0`. `kit` kini menormalkan array itu ke bentuk daftar sebelum ekstraksi (dengan batas ukuran).
+- PDF: ukuran teks isi kini ukuran terbesar di antara kelas yang memuat >= 25% karakter, bukan kelas terbesar saja. PDF dengan dua kelas teks isi (kode kecil dan markdown sedang) tidak lagi menghasilkan ratusan "heading" palsu (179 menjadi 18 pada PDF contoh).
+- xlsx/csv: `--section 10-20` menampilkan sel hingga 200 karakter per sel (sebelumnya 24), karena irisan diminta eksplisit. Ringkasan tetap memangkas sel contoh.
+- Tes regresi: fixture `tests/fixtures/mono-code.pdf` (sintetis) dan tiga tes uji-ujung baru.
+
 ## 0.2.0 (F1)
 
 - `kit peek <path>`: ringkasan otomatis pdf, docx, xlsx, csv, pptx, ipynb, zip, dan folder; <= 40 baris / 2 KB, kelebihan ke `.kit-out/`. Irisan: `--find Q [--re]` (maks 5 hasil + lokasi), `--page N[-M]` (pdf, pptx), `--section ID` (docx, xlsx/csv, ipynb, zip/folder). `--json` selalu JSON valid; bila melebihi anggaran, keluaran berupa `{"truncated":true,"file":...}` dan isi penuh ada di file.
