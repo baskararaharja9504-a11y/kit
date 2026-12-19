@@ -4,7 +4,7 @@ Toolkit Rust untuk kerja mahasiswa (tugas, ngoding, riset, data) dengan satu pri
 
 ## Status
 
-v0.4: kerangka, `kit doctor`, `kit guide`, `kit peek` (pdf, docx, xlsx, csv, pptx, ipynb, zip, folder), `kit make` (Markdown ke docx), `kit check` (pemeriksa docx/Markdown) dan `kit net` (statistik capture pcap/pcapng/CSV Wireshark). Modul lain (`calc`) dibangun saat tugas nyata membutuhkannya.
+v0.5: kerangka, `kit doctor`, `kit guide`, `kit peek` (pdf, docx, xlsx, csv, pptx, ipynb, zip, folder), `kit make` (Markdown ke docx), `kit check` (pemeriksa docx/Markdown), `kit net` (statistik capture pcap/pcapng/CSV Wireshark) dan `kit nb2pdf` (notebook ke PDF bergaya print Colab, tanpa kode terpotong). Modul lain (`calc`) dibangun saat tugas nyata membutuhkannya.
 
 ```sh
 kit peek laporan.pdf                 # ringkasan <= 40 baris
@@ -14,6 +14,8 @@ kit guide peek                       # semua opsi dan id seksi
 kit make laporan.md                  # laporan.docx: sampul, daftar isi, keterangan, sitasi
 kit check laporan.docx --profile umum   # rujukan, penomoran, sitasi, placeholder, format
 kit net capture.pcapng --local 192.168.1.15 --minutes   # paket, Mbps, conversation, anomali mu-2sd
+kit nb2pdf tugas.ipynb               # tugas.pdf seperti print Colab, tanpa kode terpotong (butuh Chrome/Chromium/Edge)
+kit nb2pdf tugas.ipynb -o tugas.html # hanya HTML, tanpa browser
 kit guide make                       # dialek Markdown dan profil
 ```
 

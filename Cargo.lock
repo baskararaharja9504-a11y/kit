@@ -532,7 +532,7 @@ dependencies = [
 
 [[package]]
 name = "kit-check"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "kit-core",
  "kit-make",
@@ -546,12 +546,13 @@ dependencies = [
 
 [[package]]
 name = "kit-cli"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "clap",
  "kit-check",
  "kit-core",
  "kit-make",
+ "kit-nb",
  "kit-net",
  "kit-peek",
  "serde",
@@ -561,14 +562,14 @@ dependencies = [
 
 [[package]]
 name = "kit-core"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "sha2",
 ]
 
 [[package]]
 name = "kit-make"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "kit-core",
  "pulldown-cmark",
@@ -580,15 +581,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "kit-nb"
+version = "0.5.0"
+dependencies = [
+ "pulldown-cmark",
+ "serde_json",
+]
+
+[[package]]
 name = "kit-net"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
 name = "kit-peek"
-version = "0.4.0"
+version = "0.5.0"
 dependencies = [
  "calamine",
  "csv",
@@ -760,8 +769,15 @@ checksum = "3db2be46835f013dd3f4fa7f5f7402c537787b54ebb6fe2b94bbdd7e2669bb7b"
 dependencies = [
  "bitflags",
  "memchr",
+ "pulldown-cmark-escape",
  "unicase",
 ]
+
+[[package]]
+name = "pulldown-cmark-escape"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "007d8adb5ddab6f8e3f491ac63566a7d5002cc7ed73901f72057943fa71ae1ae"
 
 [[package]]
 name = "quick-xml"

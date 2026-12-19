@@ -1,0 +1,14 @@
+[package]
+name = "kit-nb"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "kit-nb: Jupyter notebook to a Colab-style print PDF (HTML plus the system Chrome through its command line)"
+
+[dependencies]
+serde_json.workspace = true
+pulldown-cmark = { workspace = true, features = ["html"] }
+
+[lints]
+workspace = true
