@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0
+
+`kit nb2pdf`: notebook (.ipynb) ke PDF bergaya "print" Colab, dibangun untuk proyek akhir Data Mining (print langsung dari Colab memotong kode panjang dan tidak memuat bagian akhir notebook).
+
+- `kit nb2pdf <file.ipynb> [-o out.pdf|out.html] [--title T] [--url U] [--stamp TEXT|now] [--tz H] [--chrome PATH] [--timeout SEC] [--force]`. Tampilan yang sama dengan print Colab (Legal 612x1008 pt, kartu sel berborder abu, kode hitam polos, panah heading, header berisi tanggal dan judul, footer berisi URL dan nomor halaman `n/N`), tetapi baris kode dan output yang panjang di-wrap dengan indent menggantung, jadi tidak ada yang terpotong. Gambar PNG/JPEG ditanam pada ukuran aslinya.
+- Alur: ipynb -> HTML deterministik -> Chrome/Chromium/Edge yang terpasang, dipanggil sebagai program luar lewat command line (`--headless=new --print-to-pdf`). Browser dicari lewat `--chrome`, env `KIT_CHROME`, PATH, lalu lokasi umum Windows/macOS. `-o x.html` hanya menulis HTML dan tidak butuh browser.
+- Perubahan rancangan (bisa di-veto): prinsip 6 di DESIGN.md kini mengizinkan Chrome/Chromium/Edge sebagai pendukung non-Rust, khusus `nb2pdf`. Tidak ada crate DevTools: `kit` tetap tanpa kode jaringan dan gerbang CI "no network crates" tetap lulus. Halaman cetak memblokir script dan jaringan lewat Content-Security-Policy; profil sementara browser ada di `.kit-out/` dan dihapus.
+- Pencocokan dengan satu print Colab nyata: posisi header, footer, dan isi selisih di bawah 1 pt; sekitar 96% baris teks identik (sisanya beda pemenggalan karena font). Sel terakhir dirender tanpa panah heading, mengikuti print Colab itu. Rincian dan alasan teknis (`zoom`, margin `@page` yang dibulatkan per piksel, border diganti `box-shadow`) ada di DESIGN.md bagian 7c.
+- Font: Google Sans Text dan Consolas bila ada; bila tidak, DM Sans dan Anonymous Pro dengan `size-adjust` yang dikalibrasi ke lebar teks yang sama; bila tidak, Roboto/Arial dengan pemenggalan baris yang dapat berbeda.
+- Crate baru `kit-nb` (dependensi: `serde_json`, `pulldown-cmark` dengan fitur `html`), `kit guide nb2pdf`, 16 tes unit, 8 tes end-to-end (HTML, JSON, aturan timpa, galat, dan browser palsu untuk kontrak pemanggilan, galat browser, keluaran bukan PDF, dan batas waktu).
+
+Batasan yang diketahui:
+
+- Tanpa warna sintaks (print Colab juga monokrom); output interaktif (widget, plotly) tidak dirender; hanya kertas Legal.
+- PDF tidak identik per byte karena Chrome menulis tanggal pembuatan; HTML-nya deterministik.
+- Diuji di Linux dengan Chrome 158; Windows dan macOS belum diuji.
+
 ## 0.4.0
 
 `kit net`: statistik capture jaringan, dibangun untuk tugas Wireshark Manajemen Jaringan (capture pcapng 4,6 GB, 2,8 juta paket).

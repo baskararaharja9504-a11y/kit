@@ -22,9 +22,10 @@ pub fn run(out: &mut Out, topic: Option<&str>) -> Result<(), KitError> {
         Some("make") => make_guide(out),
         Some("check") => check_guide(out),
         Some("net") => net_guide(out),
+        Some("nb2pdf") => nb2pdf_guide(out),
         Some(other) => {
             return Err(KitError::usage(format!(
-                "unknown topic '{other}' (try: doctor, guide, peek, make, check, net)"
+                "unknown topic '{other}' (try: doctor, guide, peek, make, check, net, nb2pdf)"
             )));
         }
     }
@@ -48,6 +49,10 @@ fn main_guide(out: &mut Out) {
     out.line("                    (exit 2 if findings; see `kit guide check`)");
     out.line("  net <capture>     pcap/pcapng/Wireshark CSV: packets, bytes, Mbps, conversations,");
     out.line("                    per-second mu-2sd anomalies (see `kit guide net`)");
+    out.line(
+        "  nb2pdf <file>     .ipynb -> PDF like a Colab print, but no code cut off (needs Chrome,",
+    );
+    out.line("                    Chromium or Edge; see `kit guide nb2pdf`)");
     out.line("");
     out.line("Planned, built only when a real task needs them: calc");
     out.line("");
@@ -154,4 +159,28 @@ fn net_guide(out: &mut Out) {
     out.line("  the last packet No. differs from the row count (filtered or partial export).");
     out.line("Not computed: Wireshark expert flags, TLS-vs-TCP byte split, latency, DNS.");
     out.line("Exit: 0 ok, 1 usage, 2 unreadable or invalid input.");
+}
+
+fn nb2pdf_guide(out: &mut Out) {
+    out.line(
+        "kit nb2pdf <file.ipynb> [-o out.pdf|out.html] [--title T] [--url U] [--stamp TEXT|now]",
+    );
+    out.line("          [--tz HOURS] [--chrome PATH] [--timeout SEC] [--force]");
+    out.line("Colab's own print cuts long code lines at the right edge. This renders the same");
+    out.line("look (Legal, cell cards, plain black code, header/footer, heading arrows) with");
+    out.line("long lines wrapped, so every line of code and output is on the page.");
+    out.line("The notebook becomes one HTML page, printed by an installed Chrome, Chromium or");
+    out.line("Edge run as an external program (KIT_CHROME or --chrome overrides the search).");
+    out.line("kit itself has no network code; scripts and network are blocked in the page.");
+    out.line("-o x.html writes only the HTML (no browser needed). Output: <name>.pdf by default.");
+    out.line("Header: --stamp (date text or `now` with --tz) and --title (default `<name>.ipynb -");
+    out.line("  Colab`); footer: --url, then the page number n/N. All three are empty by default.");
+    out.line("Fonts: Google Sans Text and Consolas if installed, else DM Sans and Anonymous Pro");
+    out.line("  (sizes calibrated to the same text width), else Roboto/Arial: line breaks may");
+    out.line(
+        "  then differ from Colab's. The HTML is deterministic; the PDF carries Chrome's date.",
+    );
+    out.line(
+        "Exit: 0 ok, 1 usage (no browser found, output exists), 2 bad notebook, 3 browser failed.",
+    );
 }

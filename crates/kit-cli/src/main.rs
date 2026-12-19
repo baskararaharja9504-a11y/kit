@@ -2,6 +2,7 @@ mod check;
 mod doctor;
 mod guide;
 mod make;
+mod nb2pdf;
 mod net;
 mod peek;
 
@@ -52,6 +53,8 @@ enum Cmd {
     Check(check::Args),
     /// Streaming statistics for a pcap/pcapng capture or a Wireshark CSV export
     Net(net::Args),
+    /// Notebook (.ipynb) to a Colab-style print PDF, with nothing cut off
+    Nb2pdf(nb2pdf::Args),
 }
 
 fn main() -> ExitCode {
@@ -140,6 +143,19 @@ fn run(cli: &Cli) -> Result<String, KitError> {
                 out.line(l);
             }
             "net"
+        }
+        Some(Cmd::Nb2pdf(args)) => {
+            let report = nb2pdf::run(args)?;
+            if cli.json {
+                let s = serde_json::to_string(&report.json)
+                    .map_err(|e| KitError::internal(e.to_string()))?;
+                return kit_core::budget::render_json("nb2pdf", &s, cli.full, Path::new("."))
+                    .map_err(|e| KitError::internal(format!("cannot write .kit-out: {e}")));
+            }
+            for l in report.lines {
+                out.line(l);
+            }
+            "nb2pdf"
         }
         Some(Cmd::Check(args)) => {
             let report = check::run(args)?;

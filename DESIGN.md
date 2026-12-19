@@ -12,7 +12,7 @@ Prinsip (urutan = prioritas bila bentrok):
 3. **Aman by default.** Tanpa kode jaringan, tanpa `unsafe`, tulis hanya di folder kerja.
 4. **Bangun saat dibutuhkan.** Modul baru hanya bila ada tugas nyata atau dipakai >= 2 kali.
 5. **Pakai ulang sebelum bangun.** `cargo`, `rg`, `fd`, `tokei`, compiler bahasa tugas tidak digandakan.
-6. **Rust untuk logika.** Pendukung non-Rust hanya: LibreOffice (render/cek visual), pandoc (jalan darurat), toolchain bahasa tugas.
+6. **Rust untuk logika.** Pendukung non-Rust hanya: LibreOffice (render/cek visual), pandoc (jalan darurat), toolchain bahasa tugas, dan (khusus `nb2pdf`, opsional) Chrome/Chromium/Edge yang sudah terpasang, dipanggil sebagai program luar lewat command line (keputusan bawaan sejak 0.5.0, bisa di-veto).
 
 Bukan tujuan: menulis isi tugas, mengakses web, mengganti compiler, OCR, emulator assembly (ditunda), PPT (ditunda).
 
@@ -27,6 +27,8 @@ kit/                       (publik, tanpa data pribadi)
   crates/kit-peek
   crates/kit-make
   crates/kit-check
+  crates/kit-net
+  crates/kit-nb
   crates/kit-calc
   crates/kit-cli           binary `kit`
   profiles/                contoh profil TOML generik
@@ -52,6 +54,8 @@ Global: `--full` (matikan budget), `--json`, `-o <path>`, `--force` (boleh menim
 | `kit peek <path>` | Ringkasan otomatis; `--find <q>` (`--re`), `--page N[-M]`, `--section <id>` untuk potongan kecil |
 | `kit make <src.md>` | Markdown + profil -> docx (v1); csv/toml -> xlsx, md -> ipynb (v2) |
 | `kit check <file>` | Validasi struktur dan konsistensi, satu baris per temuan |
+| `kit net <capture>` | Statistik pcap/pcapng/CSV Wireshark (bagian 7b) |
+| `kit nb2pdf <file.ipynb>` | Notebook ke PDF bergaya print Colab tanpa kode terpotong; butuh Chrome/Chromium/Edge, kecuali `-o x.html` (bagian 7c) |
 | `kit calc <fn> ...` | Fungsi hitung; `--list` menampilkan yang ada |
 
 ## 4. `peek`: ringkasan per tipe
@@ -156,6 +160,19 @@ Dipicu tugas laporan Wireshark (capture pcapng 4,6 GB). Alasan modul sendiri: be
 - Berkas rusak atau terpotong: hasil parsial dengan catatan, bukan galat; hanya magic yang salah atau berkas yang tidak bisa dibuka yang gagal (exit 2).
 - Ekspor CSV Wireshark didukung untuk statistik ukuran dan laju; tanpa MAC, port, flag. Bila nomor paket terakhir tidak sama dengan jumlah baris, ada catatan ekspor parsial.
 
+## 7c. `nb2pdf`: notebook ke PDF
+
+Dipicu tugas proyek akhir Data Mining: "Print" PDF langsung dari Colab memotong baris kode panjang di tepi kanan, dan pada notebook itu bagian akhir (dua subbagian terakhir Kesimpulan) tidak ikut tercetak. Modul ini membuat PDF dengan tampilan yang sama (Legal, kartu sel, kode hitam polos, header/footer, panah heading) tetapi baris panjang di-wrap, sehingga semua kode dan output ada di halaman.
+
+- Alur: ipynb -> satu halaman HTML buatan sendiri (`kit-nb`, deterministik) -> Chrome/Chromium/Edge terpasang lewat `--headless=new --print-to-pdf` -> PDF. Browser dicari lewat `--chrome`, env `KIT_CHROME`, PATH, lalu lokasi umum Windows/macOS. `-o x.html` hanya menulis HTML.
+- Tanpa crate protokol DevTools (`headless_chrome` dan sejenisnya): ia membawa klien WebSocket/HTTP, melanggar prinsip 3 dan gerbang CI "no network crates". Kode `kit` hanya memakai `std::process::Command`; browser dijalankan dengan `--disable-background-networking` dan profil sementara di `.kit-out/`, dihapus sesudahnya. `--no-sandbox` hanya ditambahkan bila `kit` berjalan sebagai root.
+- Header/footer memakai margin box CSS (`@top-left`, `@top-center`, `@bottom-left`, `@bottom-right`, `counter(page)`), bukan templat CDP. Skala 2/3 (1 px = 0,5 pt seperti print Colab) lewat `zoom` pada `html`. `zoom` ikut mengecilkan `@page` (margin dan font margin box), jadi nilai di `@page` ditulis dibagi 2/3; margin `@page` dibulatkan per piksel CSS, jadi nilainya dicari dengan mengukur, bukan dihitung. Border kartu diganti `box-shadow` + padding: dengan `zoom`, border 1 px dibulatkan ke 1 px fisik dan menumpuk menjadi selisih pemecahan halaman.
+- Dicocokkan dengan satu print Colab nyata (Edge, Skia/PDF m159): kertas 612x1008 pt, tanggal x=24 pt dan judul x=246 pt pada y=15,3 pt, URL x=24 pt dan nomor halaman rata kanan di x=588 pt pada y=984,3 pt, isi mulai x=60,5 pt; selisih posisi di bawah 1 pt. Sekitar 96% baris teks identik; sisanya beda pemenggalan karena font.
+- Font: Google Sans Text dan Consolas bila terpasang, bila tidak DM Sans dan Anonymous Pro dengan `size-adjust` yang dikalibrasi ke lebar teks yang sama, bila tidak Roboto/Arial (pemenggalan baris dapat berbeda). Dipilih lewat `@font-face` dengan `local()`.
+- Sel terakhir notebook dirender tanpa panah heading, mengikuti print Colab yang diamati (sel terakhir tercetak tanpa panah dan terpotong). Isinya tetap utuh.
+- Aman: halaman cetak punya Content-Security-Policy `default-src 'none'; img-src data:; style-src 'unsafe-inline'`, jadi script dan jaringan dari output HTML notebook diblokir. Gambar PNG/JPEG disematkan base64; teks diberi escape.
+- Batas yang diketahui: tanpa warna sintaks (print Colab juga monokrom); output interaktif (widget, plotly) tidak dirender; PDF tidak identik per byte karena Chrome menulis tanggal pembuatan; hanya kertas Legal; diuji di Linux dengan Chrome 158, Windows/macOS belum.
+
 ## 8. `calc`
 
 Registri fungsi kecil dengan satu pintu: `kit calc <ns.fn> args`. Mulai kosong; fungsi ditambah saat dibutuhkan, kandidat awal: `stats` (deskriptif), `subnet` (CIDR/VLSM), `base` (konversi basis, two's complement), `modular` (gcd, invers, pangkat modular), `fin` (HPP, titik impas, balik modal), `score` (bobot-skor, SAW/AHP). Angka berformat id-ID (Rp6.217.500; 16,8%).
@@ -169,7 +186,7 @@ Registri fungsi kecil dengan satu pintu: `kit calc <ns.fn> args`. Mulai kosong; 
 
 ## 10. Keamanan
 
-- Tanpa kode jaringan; seluruh akses web lewat tool Claude.
+- Tanpa kode jaringan; seluruh akses web lewat tool Claude. Browser untuk `nb2pdf` hanya dijalankan sebagai program luar pada berkas lokal, dengan script dan jaringan diblokir di halaman cetak (bagian 7c).
 - Input tak tepercaya: batas ukuran, kedalaman, dan rasio kompresi; zip dicegah dari zip-slip.
 - Menulis hanya di folder kerja atau `-o`; tidak menimpa tanpa `--force`.
 - Rilis: `SHA256SUMS`, sumber publik, izin CI minimal (`contents: write` hanya di job rilis). CI hanya memakai aksi resmi `actions/*`; rilis dibuat lewat `gh`, tanpa aksi pihak ketiga.

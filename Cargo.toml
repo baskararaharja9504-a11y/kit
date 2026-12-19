@@ -6,11 +6,12 @@ members = [
     "crates/kit-make",
     "crates/kit-check",
     "crates/kit-net",
+    "crates/kit-nb",
     "crates/kit-cli",
 ]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
 license = "MIT"
 repository = "https://github.com/baskararaharja9504-a11y/kit"
