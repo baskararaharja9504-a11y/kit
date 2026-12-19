@@ -234,3 +234,17 @@ Pembungkus `run` (compiler bisa dipanggil langsung), pemeriksa kemiripan, CLI ca
 ## 14. Keputusan terbuka
 
 Nama repo (`kit`, `kit-data`) dan visibilitas; lisensi (MIT atau Apache-2.0); lokasi logo; apakah skill bootstrap disimpan.
+
+## 15. Tertunda (dicatat 2026-12-19, status v0.6.0)
+
+Daftar lanjutan yang dipilih pemilik pada 19 Des 2026; urutannya belum ditetapkan. Kebijakan
+bagian 12 tetap berlaku: tidak ada modul dibangun tanpa tugas nyata yang memerlukannya.
+
+- **`xlsx`** (F3): belum dimulai. Menunggu tugas nyata yang butuh membuat atau mengubah berkas
+  Excel; membaca xlsx sudah lewat `peek`, dan `make` sudah bisa csv/toml ke xlsx (v2).
+- **Perbaiki modul yang ada**: dipilih, belum dimulai, rincian belum ditetapkan. Calon: `nb2pdf`,
+  `peek`, `make`, `check`. Titik awal adalah "Batas yang diketahui" pada bagian `nb2pdf` (paginasi
+  dan font pernah disebut) dan temuan dari pemakaian nyata; jangan mengerjakan perbaikan yang
+  belum ditunjuk oleh pemakaian atau permintaan.
+- **Modul untuk tugas yang sedang berjalan**: dibangun hanya bila ada tugas nyata; tanyakan satu hal
+  bila kebutuhannya belum jelas.
