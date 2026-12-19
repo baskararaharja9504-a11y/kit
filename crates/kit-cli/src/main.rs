@@ -1,3 +1,4 @@
+mod calc;
 mod check;
 mod doctor;
 mod guide;
@@ -55,6 +56,8 @@ enum Cmd {
     Net(net::Args),
     /// Notebook (.ipynb) to a Colab-style print PDF, with nothing cut off
     Nb2pdf(nb2pdf::Args),
+    /// Small calculators: stats, subnet, base, modular, fin, score
+    Calc(calc::Args),
 }
 
 fn main() -> ExitCode {
@@ -156,6 +159,19 @@ fn run(cli: &Cli) -> Result<String, KitError> {
                 out.line(l);
             }
             "nb2pdf"
+        }
+        Some(Cmd::Calc(args)) => {
+            let report = calc::run(args)?;
+            if cli.json {
+                let s = serde_json::to_string(&report.json)
+                    .map_err(|e| KitError::internal(e.to_string()))?;
+                return kit_core::budget::render_json("calc", &s, cli.full, Path::new("."))
+                    .map_err(|e| KitError::internal(format!("cannot write .kit-out: {e}")));
+            }
+            for l in report.lines {
+                out.line(l);
+            }
+            "calc"
         }
         Some(Cmd::Check(args)) => {
             let report = check::run(args)?;

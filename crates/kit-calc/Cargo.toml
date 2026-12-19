@@ -1,0 +1,13 @@
+[package]
+name = "kit-calc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "kit-calc: small calculators for coursework (stats, subnet, base, modular, business finance, scoring)"
+
+[dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true

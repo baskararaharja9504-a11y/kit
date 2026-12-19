@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.0
+
+`kit calc`: hitungan kecil dengan satu pintu `kit calc <ns.fn> <args>` (tanpa argumen menampilkan daftar). Murni Rust di crate baru `kit-calc` (hanya `serde_json`); tanpa berkas dan tanpa jaringan.
+
+- `stats`: `desc` (n, jumlah, rata-rata, median, modus, min/maks, kuartil, varians dan simpangan baku populasi dan sampel), `corr`, `reg`.
+- `subnet`: `info`, `vlsm`, `split` (IPv4; /31 dan /32 memakai seluruh blok).
+- `base`: `conv` (basis 2..36, pecahan), `table`, `twos` (komplemen dua dengan langkah), `untwos`.
+- `modular`: `gcd` (langkah Euclid dan Bezout), `inv`, `pow`, `crt` (modulus tidak saling prima boleh), `isprime`, `factor`, `totient`. Bilangan bulat sampai 64 bit.
+- `fin`: `bep`, `hpp`, `margin`, `price`, `payback`, `npv`, `irr`, `roi`; keluaran rupiah id-ID.
+- `score`: `wsum` (gaya EFAS/IFAS), `saw`, `ahp` (bobot prioritas, lambda maks, CI, CR).
+- Format: masukan desimal dengan `.` atau `,` tanpa pemisah ribuan; keluaran statistik dan keuangan id-ID (`1.234,5`, `Rp6.217.500`, `16,8%`); `--json` memberi angka mesin. Dua daftar dipisah argumen `/`; matriks satu argumen dengan baris dipisah `;`. Kuartil mengikuti `QUARTILE.INC` Excel.
+- `kit guide calc`, 15 tes unit dan 7 tes end-to-end (kode keluar, JSON, angka negatif, batas output). Semua angka uji dihitung manual lebih dulu (mis. NPV Rp243,43, IRR 23,38%, 4^13 mod 497 = 445, CRT 23 mod 105, AHP 0,6483/0,2297/0,1220).
+
+Batasan yang diketahui:
+
+- IRR hanya melaporkan akar pertama yang ditemukan pada -99% sampai 1000%.
+- `modular` terbatas 64 bit; `subnet` hanya IPv4; AHP sampai 10 kriteria.
+- Tanda minus di depan angka desimal berkoma (`-1,5`) dibaca sebagai opsi oleh parser argumen; tulis `-1.5` atau taruh `--` sebelum angka.
+
 ## 0.5.0
 
 `kit nb2pdf`: notebook (.ipynb) ke PDF bergaya "print" Colab, dibangun untuk proyek akhir Data Mining (print langsung dari Colab memotong kode panjang dan tidak memuat bagian akhir notebook).

@@ -23,13 +23,13 @@ Keputusan bawaan (bisa di-veto): perintah, flag, dan pesan CLI berbahasa Inggris
 ```
 kit/                       (publik, tanpa data pribadi)
   Cargo.toml               workspace
-  crates/kit-core          budget output, galat (format id-ID menyusul bersama calc)
+  crates/kit-core          budget output, galat
   crates/kit-peek
   crates/kit-make
   crates/kit-check
   crates/kit-net
   crates/kit-nb
-  crates/kit-calc
+  crates/kit-calc          hitungan kecil dan format id-ID (bagian 8)
   crates/kit-cli           binary `kit`
   profiles/                contoh profil TOML generik
   templates/               kerangka proyek per bahasa
@@ -56,7 +56,7 @@ Global: `--full` (matikan budget), `--json`, `-o <path>`, `--force` (boleh menim
 | `kit check <file>` | Validasi struktur dan konsistensi, satu baris per temuan |
 | `kit net <capture>` | Statistik pcap/pcapng/CSV Wireshark (bagian 7b) |
 | `kit nb2pdf <file.ipynb>` | Notebook ke PDF bergaya print Colab tanpa kode terpotong; butuh Chrome/Chromium/Edge, kecuali `-o x.html` (bagian 7c) |
-| `kit calc <fn> ...` | Fungsi hitung; `--list` menampilkan yang ada |
+| `kit calc [ns.fn] ...` | Hitungan kecil: stats, subnet, base, modular, fin, score; tanpa argumen menampilkan daftar (bagian 8) |
 
 ## 4. `peek`: ringkasan per tipe
 
@@ -175,7 +175,25 @@ Dipicu tugas proyek akhir Data Mining: "Print" PDF langsung dari Colab memotong 
 
 ## 8. `calc`
 
-Registri fungsi kecil dengan satu pintu: `kit calc <ns.fn> args`. Mulai kosong; fungsi ditambah saat dibutuhkan, kandidat awal: `stats` (deskriptif), `subnet` (CIDR/VLSM), `base` (konversi basis, two's complement), `modular` (gcd, invers, pangkat modular), `fin` (HPP, titik impas, balik modal), `score` (bobot-skor, SAW/AHP). Angka berformat id-ID (Rp6.217.500; 16,8%).
+Satu pintu: `kit calc <ns.fn> <args>`. Tanpa argumen: daftar namespace; `kit calc <ns>`: pemakaian satu namespace; `kit guide calc`: ringkasan dengan contoh. Murni Rust di crate `kit-calc` (hanya `serde_json`), tanpa berkas dan tanpa jaringan. Fungsi baru ditambah saat tugas nyata membutuhkannya.
+
+| Namespace | Fungsi (v0.6.0) | Contoh matkul |
+|---|---|---|
+| `stats` | `desc`, `corr`, `reg` | statistika, data mining |
+| `subnet` | `info`, `vlsm`, `split` (IPv4) | manajemen jaringan |
+| `base` | `conv` (basis 2..36, pecahan), `table`, `twos`, `untwos` | organisasi komputer, assembly |
+| `modular` | `gcd` (langkah Euclid, Bezout), `inv`, `pow`, `crt`, `isprime`, `factor`, `totient` | matematika diskrit, kriptografi |
+| `fin` | `bep`, `hpp`, `margin`, `price`, `payback`, `npv`, `irr`, `roi` | kewirausahaan |
+| `score` | `wsum` (EFAS/IFAS), `saw`, `ahp` | manajemen strategis |
+
+Keputusan bawaan (bisa di-veto):
+
+- Masukan angka: desimal `.` atau `,`, tanpa pemisah ribuan; `6.217.500` ditolak (tulis `6217500`) karena `1.500` ambigu. Keluaran statistik dan keuangan memakai id-ID (`1.234,5`, `Rp6.217.500`, `16,8%`); bilangan bulat di `base`, `subnet`, `modular` berupa digit polos agar aman disalin. `--json` memberi angka mesin tanpa format.
+- Kuartil mengikuti `QUARTILE.INC` Excel (interpolasi linier R-7); varians dan simpangan baku dilaporkan untuk populasi dan sampel. Dua daftar dipisah satu argumen `/` (`stats.corr 1 2 3 / 2 4 7`).
+- Bilangan bulat `modular` dibatasi 64 bit agar semua hitungan antara muat di 128 bit; uji prima memakai Miller-Rabin deterministik, faktorisasi memakai pembagian kecil lalu Pollard rho.
+- `subnet`: IPv4 saja; /31 dan /32 memakai seluruh blok (RFC 3021); VLSM mengalokasikan dari permintaan terbesar dan mempertahankan nomor permintaan menurut urutan masukan.
+- `fin.irr`: memindai -99% sampai 1000% dengan langkah 0,5% lalu membagi dua pada perubahan tanda pertama; arus kas dengan banyak akar hanya melaporkan satu. `fin.npv` menerima suku bunga dalam persen. Keluaran uang selalu rupiah.
+- `score.saw` dan `score.ahp`: matriks satu argumen, baris dipisah `;`, sel dipisah spasi, pecahan `1/3` boleh. AHP memakai power iteration dan tabel random index Saaty (n sampai 10); CR di bawah 0,1 dianggap konsisten.
 
 ## 9. Engineering
 
@@ -204,7 +222,7 @@ Skill `kit-bootstrap` (bila disimpan) dan penunjuk repo di memori: (1) unduh ril
 | F0 | kerangka, CI, `doctor`, `guide` | tag v0.1.0 terbangun di CI; bootstrap jalan di sesi baru; `doctor` <= 20 baris |
 | F1 | `peek` | tiap tipe di tabel bagian 4 lolos tes fixture; ringkasan <= budget |
 | F2 | `make` (docx) + `check` | dokumen contoh dibangun dari Markdown, lolos `check`, terbuka benar di Word/LibreOffice (v0.3.0; menunggu satu tugas nyata) |
-| F3 | `calc` awal, xlsx, ipynb | fungsi awal teruji; xlsx/ipynb valid |
+| F3 | `calc`, xlsx, ipynb | `calc` selesai di v0.6.0 (fungsi teruji); xlsx menunggu tugas nyata; ipynb sudah lewat `peek` dan `nb2pdf` |
 | F4 | pptx dan lainnya | hanya bila dibutuhkan |
 
 Kebijakan: tiap fase harus sudah dipakai di satu tugas nyata sebelum lanjut. Bila `make` terbentur fitur docx yang terlalu mahal, pandoc + pascaproses Rust menjadi jalan darurat, dicatat di CHANGELOG.

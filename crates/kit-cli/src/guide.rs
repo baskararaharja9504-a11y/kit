@@ -23,9 +23,10 @@ pub fn run(out: &mut Out, topic: Option<&str>) -> Result<(), KitError> {
         Some("check") => check_guide(out),
         Some("net") => net_guide(out),
         Some("nb2pdf") => nb2pdf_guide(out),
+        Some("calc") => calc_guide(out),
         Some(other) => {
             return Err(KitError::usage(format!(
-                "unknown topic '{other}' (try: doctor, guide, peek, make, check, net, nb2pdf)"
+                "unknown topic '{other}' (try: doctor, guide, peek, make, check, net, nb2pdf, calc)"
             )));
         }
     }
@@ -54,7 +55,8 @@ fn main_guide(out: &mut Out) {
     );
     out.line("                    Chromium or Edge; see `kit guide nb2pdf`)");
     out.line("");
-    out.line("Planned, built only when a real task needs them: calc");
+    out.line("  calc [ns.fn ...]  stats subnet base modular fin score: small exact calculators");
+    out.line("                    (`kit calc` lists them; see `kit guide calc`)");
     out.line("");
     out.line("Global flags: --full  --json");
     out.line("Exit codes: 0 ok, 1 usage, 2 invalid input, 3 internal");
@@ -183,4 +185,34 @@ fn nb2pdf_guide(out: &mut Out) {
     out.line(
         "Exit: 0 ok, 1 usage (no browser found, output exists), 2 bad notebook, 3 browser failed.",
     );
+}
+
+fn calc_guide(out: &mut Out) {
+    out.line(
+        "kit calc                 list namespaces   |   kit calc <ns>   usage of one namespace",
+    );
+    out.line("kit calc <ns.fn> <args>  run one function");
+    out.line("Numbers: decimals with . or , ; no thousands separators (write 6217500).");
+    out.line("Negative numbers are fine. Results use id-ID (1.234,5; Rp6.217.500; 16,8%).");
+    out.line("Integers in base, subnet and modular output are plain digits.");
+    out.line("stats    desc | corr, reg (two lists separated by a lone `/`)");
+    out.line(
+        "subnet   info 192.168.1.130/26 | vlsm 192.168.1.0/24 100 50 20 2 | split 10.0.0.0/24 26",
+    );
+    out.line("base     conv ff 16 2 | table 255 10 | twos 8 -10 | untwos 8 11110110");
+    out.line("modular  gcd 48 18 | inv 3 11 | pow 4 13 497 | crt 2 3 3 5 2 7 | isprime | factor | totient");
+    out.line("         (integers up to 64 bits)");
+    out.line("fin      bep 10000000 50000 30000 | hpp 100 5000000 1000000 | margin 6000 8000 |");
+    out.line(
+        "         price 6000 30 markup | payback 1000 400 400 400 | npv 10 -1000 500 500 500 |",
+    );
+    out.line("         irr -1000 500 500 500 | roi 1000000 250000");
+    out.line("score    wsum 0.2 3 0.3 4 0.5 2 | saw \"80 70; 60 90\" \"0.6 0.4\" \"b c\" |");
+    out.line(
+        "         ahp \"1 3 5; 1/3 1 2; 1/5 1/2 1\"   (matrix rows split by ;, cells by space)",
+    );
+    out.line(
+        "Quartiles follow Excel QUARTILE.INC. --json prints machine values (no id-ID format).",
+    );
+    out.line("Exit: 0 ok, 1 usage, 2 invalid input. Pure Rust, no network, no files.");
 }

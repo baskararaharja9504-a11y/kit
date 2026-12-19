@@ -4,7 +4,7 @@ Toolkit Rust untuk kerja mahasiswa (tugas, ngoding, riset, data) dengan satu pri
 
 ## Status
 
-v0.5: kerangka, `kit doctor`, `kit guide`, `kit peek` (pdf, docx, xlsx, csv, pptx, ipynb, zip, folder), `kit make` (Markdown ke docx), `kit check` (pemeriksa docx/Markdown), `kit net` (statistik capture pcap/pcapng/CSV Wireshark) dan `kit nb2pdf` (notebook ke PDF bergaya print Colab, tanpa kode terpotong). Modul lain (`calc`) dibangun saat tugas nyata membutuhkannya.
+v0.6: kerangka, `kit doctor`, `kit guide`, `kit peek` (pdf, docx, xlsx, csv, pptx, ipynb, zip, folder), `kit make` (Markdown ke docx), `kit check` (pemeriksa docx/Markdown), `kit net` (statistik capture pcap/pcapng/CSV Wireshark), `kit nb2pdf` (notebook ke PDF bergaya print Colab, tanpa kode terpotong) dan `kit calc` (stats, subnet, base, modular, fin, score). Modul lain (mis. xlsx) dibangun saat tugas nyata membutuhkannya.
 
 ```sh
 kit peek laporan.pdf                 # ringkasan <= 40 baris
@@ -16,6 +16,10 @@ kit check laporan.docx --profile umum   # rujukan, penomoran, sitasi, placeholde
 kit net capture.pcapng --local 192.168.1.15 --minutes   # paket, Mbps, conversation, anomali mu-2sd
 kit nb2pdf tugas.ipynb               # tugas.pdf seperti print Colab, tanpa kode terpotong (butuh Chrome/Chromium/Edge)
 kit nb2pdf tugas.ipynb -o tugas.html # hanya HTML, tanpa browser
+kit calc                             # daftar hitungan: stats subnet base modular fin score
+kit calc subnet.vlsm 192.168.1.0/24 100 50 20 2   # rencana VLSM
+kit calc fin.bep 10000000 50000 30000              # BEP unit dan rupiah
+kit calc modular.crt 2 3 3 5 2 7                   # x = 23 (mod 105)
 kit guide make                       # dialek Markdown dan profil
 ```
 
